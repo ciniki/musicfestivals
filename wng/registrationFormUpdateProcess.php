@@ -534,7 +534,8 @@ function ciniki_musicfestivals_wng_registrationFormUpdateProcess(&$ciniki, $tnid
         $description = $selected_class['name'];
         if( $registration['participation'] == 1 ) {
             $description .= ' (Virtual)';
-        } elseif( $registration['participation'] == 0 && ciniki_core_checkModuleFlags($ciniki, 'ciniki.musicfestivals', 0x020000) ) {
+//        } elseif( $registration['participation'] == 0 && ciniki_core_checkModuleFlags($ciniki, 'ciniki.musicfestivals', 0x020000) ) {
+        } elseif( $registration['participation'] == 0 && ($festival['flags']&0x02) == 0x02 ) {
             $description .= ' (Live)';
         } elseif( $registration['participation'] == 2) {
             $description .= ' (Adjudication Plus)';
@@ -1034,7 +1035,8 @@ function ciniki_musicfestivals_wng_registrationFormUpdateProcess(&$ciniki, $tnid
             $description = $selected_class['name'];
             if( $registration['participation'] == 1 ) {
                 $description .= ' (Virtual)';
-            } elseif( $registration['participation'] == 0 && ciniki_core_checkModuleFlags($ciniki, 'ciniki.musicfestivals', 0x020000) ) {
+//            } elseif( $registration['participation'] == 0 && ciniki_core_checkModuleFlags($ciniki, 'ciniki.musicfestivals', 0x020000) ) {
+            } elseif( $registration['participation'] == 0 && ($festival['flags']&0x02) == 0x02 ) {
                 $description .= ' (Live)';
             } elseif( $registration['participation'] == 2) {
                 $description .= ' (Adjudication Plus)';
