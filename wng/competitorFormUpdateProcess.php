@@ -203,6 +203,7 @@ function ciniki_musicfestivals_wng_competitorFormUpdateProcess(&$ciniki, $tnid, 
                 );
         }
     }
+
     //
     // If no errors add/update the competitor
     //
