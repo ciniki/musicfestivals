@@ -468,9 +468,18 @@ function ciniki_musicfestivals_wng_accountVolunteerProfileProcess(&$ciniki, $tni
     // Decide what to display
     //
     if( isset($args['editable']) && $args['editable'] == 'yes' ) {
+
+        $form_intro = '';
+        if( isset($args['editable']) && $args['editable'] == 'yes' && isset($festival['volunteers-profile-edit-intro']) ) {
+            $form_intro = $festival['volunteers-profile-edit-intro'];
+        }
+        if( isset($args['signup']) && $args['signup'] == 'yes' && isset($festival['volunteers-profile-signup-intro']) ) {
+            $form_intro = $festival['volunteers-profile-signup-intro'];
+        }
+
         $blocks[] = array(
             'type' => 'form',
-            'guidelines' => isset($festival['volunteers-profile-form-intro']) ? $festival['volunteers-profile-form-intro'] : '',
+            'guidelines' => $form_intro,
             'title' => 'Volunteer Profile',
             'class' => 'limit-width limit-width-60',
             'problem-list' => $problem_list,

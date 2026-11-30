@@ -7538,7 +7538,8 @@ function ciniki_musicfestivals_main() {
                 'volunteers-availability-days':{'label':'Available Days', 'type':'textarea', 'size':'medium'},
                 'volunteers-availability-times':{'label':'Available Times', 'type':'textarea', 'size':'medium'},
 //                'volunteers-default-shifts':{'label':'Default Shifts', 'type':'textarea'},
-                'volunteers-profile-form-intro':{'label':'Profile Form Intro', 'type':'htmlarea', 'size':'small'},
+                'volunteers-profile-signup-intro':{'label':'Profile Signup Intro', 'type':'htmlarea', 'size':'small'},
+                'volunteers-profile-edit-intro':{'label':'Profile Edit Intro', 'type':'htmlarea', 'size':'small'},
                 'volunteers-applied-msg':{'label':'Applied Message', 'type':'htmlarea', 'size':'small'},
                 'volunteers-discipline-format':{'label':'Discipline', 'type':'select', 'default':'none', 'options':{
                     'none':'No Discipline',
