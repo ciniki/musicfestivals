@@ -1489,8 +1489,6 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
                 ) {
                 $fields[$fid]['value'] = 'No Teacher';
                 $fields[$fid]['ftype'] = 'viewtext';
-//            } elseif( $fid == 'teacher_share' ) {
-//                $fields[$fid]['class'] = 'hidden';
             } elseif( $field['ftype'] == 'select' 
                 && isset($field['id']) && $field['id'] == 'accompanist_customer_id'
                 ) {
@@ -1499,11 +1497,13 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
                 //
                 if( !isset($festival['edit-accompanist']) || $festival['edit-accompanist'] == 'no' 
                     || $registration['billing_customer_id'] != $request['session']['customer']['id']
+                    || $display == 'transferout'
                     ) {
                     $fields[$fid]['ftype'] = 'viewtext';
-//                    $fields['accompanist_share']['class'] = 'hidden';
                     if( $field['value'] == 0) {
                         $fields[$fid]['value'] = 'No Accompanist';
+                    } elseif( $field['value'] == -2) {
+                        $fields[$fid]['value'] = $field['options']['tbd']['name'];
                     } elseif( isset($field['options'][$field['value']]['name']) ) {
                         $fields[$fid]['value'] = $field['options'][$field['value']]['name'];
                     } elseif( isset($field['options'][$field['value']]) ) {
@@ -1655,6 +1655,7 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
             elseif( preg_match("/^accompanist_/", $fid) 
                 && isset($festival['edit-accompanist']) && $festival['edit-accompanist'] == 'yes' 
                 && $registration['billing_customer_id'] == $request['session']['customer']['id']
+                && $display != 'transferout'
                 ) {
                 $fields[$fid]['editable'] = 'yes';
                 $editable = 'yes';

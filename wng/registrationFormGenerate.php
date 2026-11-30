@@ -602,6 +602,7 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
             && isset($js_members[$registration['member_id']]) 
             && $js_members[$registration['member_id']]['r'] == 1
             && $args['display'] != 'view' 
+            && $args['display'] != 'transferout' 
             ) {
             $args['display'] = 'recommendation-registration';
         } elseif( $args['display'] != 'view' ) {
@@ -1016,6 +1017,9 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
                 );
             $fields["accompanist_customer_id"]['options']['add']['name'] = 'Add Accompanist Now';
         }
+//        if( isset($args['display']) && $args['display'] == 'transferout' ) {
+//            $fields["accompanist_customer_id"]['editable'] = 'no';
+//        }
 /*        $fields['accompanist_share'] = array(
             'id' => 'accompanist_share',
             'label' => 'Share registration with Accompanist',
