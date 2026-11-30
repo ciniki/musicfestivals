@@ -89,6 +89,6 @@ function ciniki_musicfestivals_wng_parentCreate(&$ciniki, $tnid, $request, $args
         return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1724', 'msg'=>'Unable to add the parent', 'err'=>$rc['err']));
     }
 
-    return array('stat'=>'ok', 'parent_customer_id'=>$rc['id']);
+    return array('stat'=>'ok', 'parent_customer_id'=>$customer_id);
 }
 ?>
