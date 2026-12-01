@@ -246,6 +246,9 @@ function ciniki_musicfestivals_wng_sections(&$ciniki, $tnid, $args) {
             'syllabus-top-button-4-page' => array('label'=>'Top Button 4', 'type'=>'select', 'pages'=>'yes'),
             'syllabus-top-button-4-text' => array('label'=>'Text', 'type'=>'text'),
             'syllabus-top-button-4-url' => array('label'=>'URL', 'type'=>'text'),
+            'syllabus-top-button-5-page' => array('label'=>'Top Button 5', 'type'=>'select', 'pages'=>'yes'),
+            'syllabus-top-button-5-text' => array('label'=>'Text', 'type'=>'text'),
+            'syllabus-top-button-5-url' => array('label'=>'URL', 'type'=>'text'),
             'syllabus-bottom-button-1-pdf' => array('label'=>'Bottom Syllabus PDF Download', 'type'=>'toggle', 'default'=>'no', 'separator'=>'yes',
                 'toggles'=>array(
                     'no' => 'No',
@@ -261,6 +264,9 @@ function ciniki_musicfestivals_wng_sections(&$ciniki, $tnid, $args) {
             'syllabus-bottom-button-4-page' => array('label'=>'Bottom Button 4', 'type'=>'select', 'pages'=>'yes'),
             'syllabus-bottom-button-4-text' => array('label'=>'Text', 'type'=>'text'),
             'syllabus-bottom-button-4-url' => array('label'=>'URL', 'type'=>'text'),
+            'syllabus-bottom-button-5-page' => array('label'=>'Bottom Button 5', 'type'=>'select', 'pages'=>'yes'),
+            'syllabus-bottom-button-5-text' => array('label'=>'Text', 'type'=>'text'),
+            'syllabus-bottom-button-5-url' => array('label'=>'URL', 'type'=>'text'),
             'section-top-button-1-pdf' => array('label'=>'Top Section PDF Download', 'type'=>'toggle', 'default'=>'no', 'separator'=>'yes',
                 'toggles'=>array(
                     'no' => 'No',
@@ -276,6 +282,9 @@ function ciniki_musicfestivals_wng_sections(&$ciniki, $tnid, $args) {
             'section-top-button-4-page' => array('label'=>'Top Button 4', 'type'=>'select', 'pages'=>'yes'),
             'section-top-button-4-text' => array('label'=>'Text', 'type'=>'text'),
             'section-top-button-4-url' => array('label'=>'URL', 'type'=>'text'),
+            'section-top-button-5-page' => array('label'=>'Top Button 5', 'type'=>'select', 'pages'=>'yes'),
+            'section-top-button-5-text' => array('label'=>'Text', 'type'=>'text'),
+            'section-top-button-5-url' => array('label'=>'URL', 'type'=>'text'),
             'section-bottom-button-1-pdf' => array('label'=>'Bottom Section PDF Download', 'type'=>'toggle', 'default'=>'no', 'separator'=>'yes',
                 'toggles'=>array(
                     'no' => 'No',
@@ -291,6 +300,9 @@ function ciniki_musicfestivals_wng_sections(&$ciniki, $tnid, $args) {
             'section-bottom-button-4-page' => array('label'=>'Bottom Button 4', 'type'=>'select', 'pages'=>'yes'),
             'section-bottom-button-4-text' => array('label'=>'Text', 'type'=>'text'),
             'section-bottom-button-4-url' => array('label'=>'URL', 'type'=>'text'),
+            'section-bottom-button-5-page' => array('label'=>'Bottom Button 5', 'type'=>'select', 'pages'=>'yes'),
+            'section-bottom-button-5-text' => array('label'=>'Text', 'type'=>'text'),
+            'section-bottom-button-5-url' => array('label'=>'URL', 'type'=>'text'),
             ),
         );
  
