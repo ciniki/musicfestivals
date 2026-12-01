@@ -89,6 +89,7 @@ function ciniki_musicfestivals_wng_approvedTitlesProcess(&$ciniki, $tnid, &$requ
         . "lists.col4_label, "
         . "titles.id AS title_id, "
         . "titles.title, "
+        . "titles.musical, "
         . "titles.movements, "
         . "titles.composer, "
         . "titles.source_type "
@@ -119,7 +120,7 @@ function ciniki_musicfestivals_wng_approvedTitlesProcess(&$ciniki, $tnid, &$requ
                 ),
             ),
         array('container'=>'titles', 'fname'=>'title_id', 
-            'fields'=>array('id'=>'title_id', 'title', 'movements', 'composer', 'source_type'),
+            'fields'=>array('id'=>'title_id', 'title', 'musical', 'movements', 'composer', 'source_type'),
             ),
         ));
     if( $rc['stat'] != 'ok' ) {
@@ -170,7 +171,7 @@ function ciniki_musicfestivals_wng_approvedTitlesProcess(&$ciniki, $tnid, &$requ
             $list = $lists[$s["list-id-{$i}"]];
             $columns = [];
             for($j = 1; $j < 5; $j++) {
-                if( in_array($list["col{$j}_field"], ['title', 'movements', 'composer', 'source_type']) ) {
+                if( in_array($list["col{$j}_field"], ['title', 'musical', 'movements', 'composer', 'source_type']) ) {
                     $columns[] = [
                         'label' => $list["col{$j}_label"],
                         'field' => $list["col{$j}_field"],
