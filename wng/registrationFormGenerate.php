@@ -2527,11 +2527,12 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
     if( $questions > 0 ) {
         $js .= "C.aC(C.gE('questions_line'),'hidden');"
             . "for(var i=1;i<=3;i++){"
+                . "let e=C.gE('f-questionflags'+i);"
                 . "if((classes[c].qf&(1<<(i-1)))>0){"
                     . "C.rC(C.gE('f-questionflags'+i).parentNode,'hidden');"
                     . "C.rC(C.gE('questions_line'),'hidden');"
-                . "}else{"
-                    . "C.aC(C.gE('f-questionflags'+i).parentNode,'hidden');"
+                . "}else if(e!=null){"
+                    . "C.aC(e.parentNode,'hidden');"
                 . "}"
             . "}";
     }
