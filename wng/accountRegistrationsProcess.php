@@ -1285,7 +1285,14 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
                 'content' => $rc['err']['msg'],
                 ]]);
         }
-        $errors = $rc['errors'];
+        if( isset($rc['status']) && $rc['stat'] == 'blocked' && isset($rc['err']['msg']) ) {
+            $errors = $rc['err']['msg'];
+        } else {
+            if( !isset($rc['errors']) ) {
+                error_log(print_r($rc,true));
+            }
+            $errors = $rc['errors'];
+        }
     }
     elseif( isset($_POST['transferout']) && $_POST['transferout'] == 'Transfer to Parent' ) {
         $display = 'transferout';
