@@ -72,6 +72,8 @@ function ciniki_musicfestivals_statsSyllabusExcel(&$ciniki) {
             . ") "
         . "LEFT JOIN ciniki_musicfestival_registrations AS registrations ON ("
             . "classes.id = registrations.class_id "
+            . "AND registrations.status >= 10 "
+            . "AND registrations.status < 70 "
             . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
             . ") "
         . "LEFT JOIN ciniki_sapos_invoice_items AS items ON ("
