@@ -91,6 +91,18 @@ function ciniki_musicfestivals_registrationDelete(&$ciniki) {
     $registration = $rc['registration'];
 
     //
+    // Remove this submission from any mail entries
+    //
+    ciniki_core_loadMethod($ciniki, 'ciniki', 'mail', 'hooks', 'objectMessagesDetach');
+    $rc = ciniki_mail_hooks_objectMessagesDetach($ciniki, $args['tnid'], array(
+        'object' => 'ciniki.musicfestivals.registration',
+        'object_id' => $args['registration_id'],
+        ));
+    if( $rc['stat'] != 'ok' ) {
+        return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1319', 'msg'=>'Unable to detach from mail messages.', 'err'=>$rc['err']));
+    }
+
+    //
     // Check if any modules are currently using this object
     //
     ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'objectCheckUsed');
@@ -132,18 +144,6 @@ function ciniki_musicfestivals_registrationDelete(&$ciniki) {
     $rc = ciniki_core_dbTransactionStart($ciniki, 'ciniki.musicfestivals');
     if( $rc['stat'] != 'ok' ) {
         return $rc;
-    }
-
-    //
-    // Remove this submission from any mail entries
-    //
-    ciniki_core_loadMethod($ciniki, 'ciniki', 'mail', 'hooks', 'objectMessagesDetach');
-    $rc = ciniki_mail_hooks_objectMessagesDetach($ciniki, $args['tnid'], array(
-        'object' => 'ciniki.musicfestivals.registration',
-        'object_id' => $args['registration_id'],
-        ));
-    if( $rc['stat'] != 'ok' ) {
-        return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1319', 'msg'=>'Unable to detach from mail messages.', 'err'=>$rc['err']));
     }
 
     //
