@@ -5637,8 +5637,8 @@ function ciniki_musicfestivals_festivalGet($ciniki) {
             $festival['stats_syllabus'] = isset($rc['sections']) ? $rc['sections'] : array();
             $festival['stats_syllabus_headerValues'] = ['Section', 'Draft', 'Submitted', 'Registered'];
             $festival['stats_syllabus_cellClasses'] = ['', 'alignright', 'alignright', 'alignright'];
-            $festival['stats_syllabus_dataMaps'] = ['name', 'status_5_num_reg', 'status_7_num_reg', 'status_10_num_reg'];
-            $festival['stats_syllabus_totals'] = ['name'=>'Totals', 'status_5_num_reg'=>0, 'status_7_num_reg'=>0, 'status_10_num_reg'=>0];
+            $festival['stats_syllabus_dataMaps'] = ['name', 'status_5_num_reg', 'status_6_num_reg', 'status_7_num_reg', 'status_10_num_reg'];
+            $festival['stats_syllabus_totals'] = ['name'=>'Totals', 'status_5_num_reg'=>0, 'status_6_num_reg'=>0, 'status_7_num_reg'=>0, 'status_10_num_reg'=>0];
             for($i = 31; $i <= 38; $i++) {
                 if( isset($festival["registration-status-{$i}-label"]) && $festival["registration-status-{$i}-label"] != '' ) {
                     $festival['stats_syllabus_headerValues'][] = $festival["registration-status-{$i}-label"];
