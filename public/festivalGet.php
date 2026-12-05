@@ -1426,9 +1426,9 @@ function ciniki_musicfestivals_festivalGet($ciniki) {
                     . "registrations.mark, "
                     . "registrations.placement, "
                     . "registrations.level, "
-                    . "invoices.invoice_type, "
-                    . "invoices.status AS invoice_status, "
-                    . "invoices.payment_status AS payment_status_text, "
+                    . "IFNULL(invoices.invoice_type, '') AS invoice_type, "
+                    . "IFNULL(invoices.status, '-') AS invoice_status, "
+                    . "IFNULL(invoices.payment_status, '-') AS payment_status_text, "
 //                    . "DATE_FORMAT(invoices.invoice_date, '%b %e') AS invoice_date "
                     . "invoices.invoice_date, ";
                 if( ciniki_core_checkModuleFlags($ciniki, 'ciniki.musicfestivals', 0x080000) ) {
