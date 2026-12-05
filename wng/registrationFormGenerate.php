@@ -321,7 +321,9 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
                     || (($festival['flags']&0x06) == 0x06 && ($section_class['feeflags']&0x0a) < 0x0a)   // Virtual pricing but only one price for this class
                     ) {  
                     $fee_label = '';
-                    if( ($festival['flags']&0x20) == 0x20 // Festival Earlybird
+                    if( isset($args['display']) && $args['display'] == 'view' ) {
+                        $fee_label = '<p><strong>Fee:</strong> $' . number_format($registration['fee'], 2) . '</p>';
+                    } elseif( ($festival['flags']&0x20) == 0x20 // Festival Earlybird
                         && $festival['earlybird'] == 'yes' && $section_live == 'yes' && $section_class['earlybird_fee'] > 0 
                         ) {
                         $fee_label = '<p><strong>Fee:</strong> $' . number_format($section_class['earlybird_fee'], 2) . '</p>';
