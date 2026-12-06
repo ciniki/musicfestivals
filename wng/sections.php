@@ -1082,6 +1082,13 @@ function ciniki_musicfestivals_wng_sections(&$ciniki, $tnid, $args) {
                     'no' => 'No',
                     'yes' => 'Yes',
                     )),
+                'class-format'=>array('label'=>'Class Format', 'type'=>'select', 'default'=>'code-section-category-class', 'options'=>array(
+                    'code-class'=>'Code - Class', 
+                    'section-category-class'=>'Section - Category - Class',
+                    'category-class'=>'Category - Class',
+                    'code-section-category-class'=>'Code - Section - Category - Class',
+                    'code-category-class'=>'Code - Category - Class',
+                    )),
 //                'syllabus-page' => array('label'=>'Syllabus Page', 'type'=>'select', 'pages'=>'yes'),
                 ),
             );
