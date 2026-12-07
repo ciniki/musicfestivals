@@ -29,6 +29,7 @@ function ciniki_musicfestivals_volunteerUpdate(&$ciniki) {
         'skills'=>array('required'=>'no', 'blank'=>'yes', 'type'=>'list', 'delimiter'=>'::', 'name'=>'Skills'),
         'disciplines'=>array('required'=>'no', 'blank'=>'yes', 'type'=>'list', 'delimiter'=>'::', 'name'=>'Disciplines'),
         'approved_roles'=>array('required'=>'no', 'blank'=>'yes', 'type'=>'list', 'delimiter'=>'::', 'name'=>'Approved Roles'),
+        'user_tags'=>array('required'=>'no', 'blank'=>'yes', 'type'=>'list', 'delimiter'=>'::', 'name'=>'Tags'),
         ));
     if( $rc['stat'] != 'ok' ) {
         return $rc;
@@ -135,7 +136,7 @@ function ciniki_musicfestivals_volunteerUpdate(&$ciniki) {
         ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'tagsUpdate');
         $rc = ciniki_core_tagsUpdate($ciniki, 'ciniki.musicfestivals', 'volunteertag', $args['tnid'],
             'ciniki_musicfestival_volunteer_tags', 'ciniki_musicfestivals_history',
-            'volunteer_id', $args['volunteer_id'], 35, $args['skills']);
+            'volunteer_id', $args['volunteer_id'], 35, $args['disciplines']);
         if( $rc['stat'] != 'ok' ) {
             ciniki_core_dbTransactionRollback($ciniki, 'ciniki.musicfestivals');
             return $rc;
@@ -146,6 +147,16 @@ function ciniki_musicfestivals_volunteerUpdate(&$ciniki) {
         $rc = ciniki_core_tagsUpdate($ciniki, 'ciniki.musicfestivals', 'volunteertag', $args['tnid'],
             'ciniki_musicfestival_volunteer_tags', 'ciniki_musicfestivals_history',
             'volunteer_id', $args['volunteer_id'], 50, $args['approved_roles']);
+        if( $rc['stat'] != 'ok' ) {
+            ciniki_core_dbTransactionRollback($ciniki, 'ciniki.musicfestivals');
+            return $rc;
+        }
+    }
+    if( isset($args['user_tags']) ) {
+        ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'tagsUpdate');
+        $rc = ciniki_core_tagsUpdate($ciniki, 'ciniki.musicfestivals', 'volunteertag', $args['tnid'],
+            'ciniki_musicfestival_volunteer_tags', 'ciniki_musicfestivals_history',
+            'volunteer_id', $args['volunteer_id'], 70, $args['user_tags']);
         if( $rc['stat'] != 'ok' ) {
             ciniki_core_dbTransactionRollback($ciniki, 'ciniki.musicfestivals');
             return $rc;

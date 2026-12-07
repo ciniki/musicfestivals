@@ -113,6 +113,8 @@ function ciniki_musicfestivals_volunteerLoad($ciniki, $tnid, $args) {
                 $volunteer['disciplines'] = $tags['lists'];
             } elseif( $tags['tag_type'] == 50 ) {
                 $volunteer['approved_roles'] = $tags['lists'];
+            } elseif( $tags['tag_type'] == 70 ) {
+                $volunteer['user_tags'] = $tags['lists'];
             }
         }
     }

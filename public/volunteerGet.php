@@ -157,6 +157,7 @@ function ciniki_musicfestivals_volunteerGet($ciniki) {
     if( isset($festival['volunteers-disciplines']) && $festival['volunteers-disciplines'] != '' ) {
         $rsp['disciplines'] = preg_split('/\s*,\s*/', trim($festival['volunteers-disciplines']));
     }
+    $rsp['user_tags'] = [];
     if( isset($rc['tags']) ) {
         foreach($rc['tags'] as $type) {
             $names = explode('::', $type['names']);
@@ -171,6 +172,8 @@ function ciniki_musicfestivals_volunteerGet($ciniki) {
                     $rsp['disciplines'][] = $name;
                 } else if( $type['type'] == 50 && !in_array($name, $rsp['roles']) ) {
                     $rsp['roles'][] = $name;
+                } else if( $type['type'] == 70 && !in_array($name, $rsp['user_tags']) ) {
+                    $rsp['user_tags'][] = $name;
                 }
             }
         }
@@ -178,6 +181,7 @@ function ciniki_musicfestivals_volunteerGet($ciniki) {
     sort($rsp['skills']);
     sort($rsp['disciplines']);
     sort($rsp['roles']);
+    sort($rsp['user_tags']);
 
     //
     // Get the list of member festivals

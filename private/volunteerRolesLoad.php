@@ -33,45 +33,57 @@ function ciniki_musicfestivals_volunteerRolesLoad($ciniki, $tnid, $args) {
 
     $roles = [];
     if( isset($festival['volunteers-roles']) && $festival['volunteers-roles'] != '' ) {
-        $roles = preg_split('/\s*,\s*/', trim($festival['volunteers-roles']));
+        $names = preg_split('/\s*,\s*/', trim($festival['volunteers-roles']));
+        foreach($names as $name) {
+            $roles[$name] = ['id'=>$name, 'name'=>$name, 'num_volunteers'=>0];
+        }
     }
 
     //
     // Get the list of approved roles from tags
     //
-    $strsql = "SELECT DISTINCT tags.tag_type, tags.tag_name AS names "
-        . "FROM ciniki_musicfestival_volunteer_tags AS tags "
-        . "INNER JOIN ciniki_musicfestival_volunteers AS volunteers ON ("
-            . "tags.volunteer_id = volunteers.id "
-            . "AND volunteers.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
-            . "AND volunteers.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-            . ") "
-        . "WHERE tags.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-        . "AND tags.tag_type = 50 "
-        . "ORDER BY tags.tag_type, tags.tag_name "
-        . "";
-    ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryArrayTree');
-    $rc = ciniki_core_dbHashQueryArrayTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
-        array('container'=>'tags', 'fname'=>'tag_type', 'fields'=>array('type'=>'tag_type', 'names'), 
-            'dlists'=>array('names'=>'::')),
-        ));
-    if( $rc['stat'] != 'ok' ) {
-        return $rc;
+    if( isset($args['tags']) && $args['tags'] != null ) {
+        $tags = $args['tags'];
+    } else {
+        $strsql = "SELECT tags.tag_name, COUNT(tags.volunteer_id) AS num_volunteers "
+            . "FROM ciniki_musicfestival_volunteer_tags AS tags "
+            . "INNER JOIN ciniki_musicfestival_volunteers AS volunteers ON ("
+                . "tags.volunteer_id = volunteers.id "
+                . "AND volunteers.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
+                . "AND volunteers.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . ") "
+            . "WHERE tags.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+            . "AND tags.tag_type = 50 "
+            . "GROUP BY tags.tag_name "
+            . "ORDER BY tags.tag_name "
+            . "";
+        ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryArrayTree');
+        $rc = ciniki_core_dbHashQueryArrayTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
+            array('container'=>'tags', 'fname'=>'tag_name', 'fields'=>array('id'=>'tag_name', 'name'=>'tag_name', 'num_volunteers')),
+            ));
+        if( $rc['stat'] != 'ok' ) {
+            return $rc;
+        }
+        $tags = isset($rc['tags']) ? $rc['tags'] : array();
     }
-    if( isset($rc['tags'][50]['names']) ) {
-        $names = explode('::', $rc['tags'][50]['names']);
-        foreach($names as $name) {
-            if( !in_array($name, $roles) ) {
-                $roles[] = $name;
-            }
+
+    foreach($tags as $role) {
+        if( isset($roles[$role['id']]) ) {
+            $roles[$role['id']]['num_volunteers'] = $role['num_volunteers'];
+        }
+        else {
+            $roles[$role['id']] = $role;
+        }
+        if( isset($args['num']) && $args['num'] == 'yes' && $role['num_volunteers'] > 0 ) {
+            $roles[$role['id']]['name'] .= ' (' . $role['num_volunteers'] . ')';
         }
     }
 
     //
-    // Get the number of faqs in each status for the tenant, 
+    // Get the number of volunteers for each role , 
     // if no rows found, then return empty array
     //
-    $strsql = "SELECT DISTINCT role AS value "
+/*    $strsql = "SELECT DISTINCT role AS value "
         . "FROM ciniki_musicfestival_volunteer_shifts "
         . "WHERE tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
         . "AND festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
@@ -90,10 +102,15 @@ function ciniki_musicfestivals_volunteerRolesLoad($ciniki, $tnid, $args) {
                 $roles[] = $row['value'];
             }
         }
-    }
+    } */
 
-    sort($roles); 
+    uasort($roles, function($a, $b) {
+        return strcasecmp($a['name'], $b['name']);
+        }); 
+    
+    // **Note** The total cannot be added to All as volunteers can be in multiple roles
+    array_unshift($roles, ['id'=>'All', 'name'=>'All']);
 
-    return array('stat'=>'ok', 'roles'=>$roles);
+    return array('stat'=>'ok', 'roles'=>array_values($roles));
 }
 ?>

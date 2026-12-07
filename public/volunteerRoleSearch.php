@@ -54,17 +54,17 @@ function ciniki_musicfestivals_volunteerRoleSearch($ciniki) {
     //
     if( isset($args['start_needle']) && $args['start_needle'] != '' ) {
         foreach($roles as $rid => $role) {
-            if( strncasecmp($args['start_needle'], $role, strlen($args['start_needle'])) !== 0 ) {
+            if( strncasecmp($args['start_needle'], $role['role'], strlen($args['start_needle'])) !== 0 ) {
                 unset($roles[$rid]);
             }
         }
     }
 
-    $values = [];
-    foreach($roles as $role) {
-        $values[] = ['value' => $role];
-    }
+//    $values = [];
+//    foreach($roles as $role) {
+//        $values[] = ['role' => $role];
+//    }
 
-    return array('stat'=>'ok', 'results'=>$values);
+    return array('stat'=>'ok', 'results'=>$roles);
 }
 ?>

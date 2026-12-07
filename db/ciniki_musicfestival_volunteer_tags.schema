@@ -20,6 +20,7 @@
 #                   30 - Skills
 #                   35 - Preferred Disciplines
 #                   50 - Approved Roles
+#                   70 - User Tags
 #
 # tag_name:         The name of the tag, list or category.
 #
