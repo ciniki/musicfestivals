@@ -1054,7 +1054,8 @@ function ciniki_musicfestivals_wng_registrationFormUpdateProcess(&$ciniki, $tnid
                 $update_item_args['item_id'] = $item['id'];
                 ciniki_core_loadMethod($ciniki, 'ciniki', 'sapos', 'wng', 'cartItemUpdate');
                 $rc = ciniki_sapos_wng_cartItemUpdate($ciniki, $tnid, $request, $update_item_args);
-                if( $rc['stat'] != 'ok' ) {
+                // Ignore updated as that was adding extra fees to invoice
+                if( $rc['stat'] != 'ok' && $rc['stat'] != 'updated' ) {
                     return $rc;
                 }
             }
