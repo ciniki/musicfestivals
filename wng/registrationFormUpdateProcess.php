@@ -759,7 +759,7 @@ function ciniki_musicfestivals_wng_registrationFormUpdateProcess(&$ciniki, $tnid
        
         if( isset($request['session']['account-musicfestivals-registration-return-url']) ) {
             if( isset($args['format']) && $args['format'] == 'json' ) {
-                return array('stat'=>'ok', 'return-url'=>$request['session']['account-musicfestivals-registration-return-url']);
+                return array('stat'=>'ok', 'id'=>$registration_id, 'return-url'=>$request['session']['account-musicfestivals-registration-return-url']);
             }
             header("Location: {$request['session']['account-musicfestivals-registration-return-url']}");
             unset($request['session']['account-musicfestivals-registration-return-url']);
@@ -771,7 +771,7 @@ function ciniki_musicfestivals_wng_registrationFormUpdateProcess(&$ciniki, $tnid
         }
         
         if( isset($args['format']) && $args['format'] == 'json' ) {
-            return array('stat'=>'ok', 'return-url'=>$args['base_url']);
+            return array('stat'=>'ok', 'id'=>$registration_id, 'return-url'=>$args['base_url']);
         }
         header("Location: {$args['base_url']}");
         return array('stat'=>'exit', 'id'=>$registration_id);

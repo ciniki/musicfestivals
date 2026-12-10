@@ -763,6 +763,7 @@ function ciniki_musicfestivals_wng_acthookProvincialsRegisterProcess(&$ciniki, $
             //
             // Update the recommendation with the registration
             //
+            $update_rc = $rc;
             if( isset($rc['id']) ) {
                 ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'objectUpdate');
                 $rc = ciniki_core_objectUpdate($ciniki, $tnid, 'ciniki.musicfestivals.recommendationentry', $entry['id'], [
@@ -773,7 +774,7 @@ function ciniki_musicfestivals_wng_acthookProvincialsRegisterProcess(&$ciniki, $
                     return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1376', 'msg'=>'Unable to update the recommendationentry', 'err'=>$rc['err']));
                 }
             }
-            return $rc;
+            return $update_rc;
         } elseif( $rc['stat'] != 'ok' ) {
             if( isset($args['format']) && $args['format'] == 'json' ) {
                 error_log("ERROR");
