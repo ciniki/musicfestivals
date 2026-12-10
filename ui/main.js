@@ -20647,7 +20647,7 @@ function ciniki_musicfestivals_main() {
                 'visible':function() { return M.ciniki_musicfestivals_main.volunteers.sections._tabs.selected == 'shifts' ? 'yes' : 'no'; },
                 'add':{
                     'label':'Add Shift',
-                    'fn':'M.ciniki_musicfestivals_main.vshift.open("M.ciniki_musicfestivals_main.volunteers.open();",0,M.ciniki_musicfestivals_main.volunteers.festival_id,{\'shift_date\':M.ciniki_musicfestivals_main.volunteers.shift_date,\'location\':M.ciniki_musicfestivals_main.volunteers.location,\'role\':M.ciniki_musicfestivals_main.volunteers.role});',
+                    'fn':'M.ciniki_musicfestivals_main.vshift.open("M.ciniki_musicfestivals_main.volunteers.open();",0,M.ciniki_musicfestivals_main.volunteers.festival_id,{\'shift_date\':M.ciniki_musicfestivals_main.volunteers.filters.shift_date,\'location\':M.ciniki_musicfestivals_main.volunteers.filters.location,\'role\':M.ciniki_musicfestivals_main.volunteers.filters.role});',
                     },
                 'bulkadd':{
                     'label':'Bulk Add Shifts',
@@ -21433,10 +21433,10 @@ function ciniki_musicfestivals_main() {
         }
     }
     this.vshift.liveSearchResultValue = function(s, f, i, j, d) {
-        return d.value;
+        return d.name;
     }
     this.vshift.liveSearchResultRowFn = function(s, f, i, j, d) {
-        return 'M.ciniki_musicfestivals_main.vshift.updateField(\'' + s + '\',\'' + f + '\',\'' + escape(d.role) + '\');';
+        return 'M.ciniki_musicfestivals_main.vshift.updateField(\'' + s + '\',\'' + f + '\',\'' + escape(d.name) + '\');';
     }
     this.vshift.cellValue = function(s, i, j, d) {
         if( s.match(/volunteer_/) && j == 0 ) {
