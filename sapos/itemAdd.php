@@ -47,8 +47,8 @@ function ciniki_musicfestivals_sapos_itemAdd($ciniki, $tnid, $invoice_id, $item)
                 . "categories.section_id = sections.id "
                 . "AND sections.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
                 . ") "
-            . "WHERE classes.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
-            . "AND classes.id = '" . ciniki_core_dbQuote($ciniki, $item['object_id']) . "' "
+//            . "WHERE classes.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
+            . "WHERE classes.id = '" . ciniki_core_dbQuote($ciniki, $item['object_id']) . "' "
             . "AND classes.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
             . "";
         $rc = ciniki_core_dbHashQuery($ciniki, $strsql, 'ciniki.musicfestivals', 'class');
@@ -105,7 +105,7 @@ function ciniki_musicfestivals_sapos_itemAdd($ciniki, $tnid, $invoice_id, $item)
             'billing_customer_id' => $invoice['customer_id'],
             'teacher_customer_id' => 0,
             'rtype' => 30,
-            'status' => 6,
+            'status' => 5,
             'invoice_id' => $invoice_id,
             'display_name' => '',
             'public_name' => '',

@@ -60,8 +60,8 @@ function ciniki_musicfestivals_sapos_itemLookup($ciniki, $tnid, $args) {
                 . "categories.section_id = sections.id "
                 . "AND sections.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
                 . ") "
-            . "WHERE classes.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
-            . "AND classes.id = '" . ciniki_core_dbQuote($ciniki, $args['object_id']) . "' "
+//            . "WHERE classes.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
+            . "WHERE classes.id = '" . ciniki_core_dbQuote($ciniki, $args['object_id']) . "' "
             . "AND classes.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
             . "";
         $rc = ciniki_core_dbHashQuery($ciniki, $strsql, 'ciniki.musicfestivals', 'class');
