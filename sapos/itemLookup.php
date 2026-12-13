@@ -33,17 +33,18 @@ function ciniki_musicfestivals_sapos_itemLookup($ciniki, $tnid, $args) {
         //
         // Load current festival
         //
-        ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'loadCurrentFestival');
+/*        ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'loadCurrentFestival');
         $rc = ciniki_musicfestivals_loadCurrentFestival($ciniki, $tnid);
         if( $rc['stat'] != 'ok' ) {
             return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.426', 'msg'=>'', 'err'=>$rc['err']));
         }
-        $festival = $rc['festival'];
+        $festival = $rc['festival']; */
 
         //
         // Search classes by code or name
         //
         $strsql = "SELECT classes.id, "
+            . "classes.festival_id, "
             . "classes.code, "
             . "classes.name, "
             . "classes.earlybird_fee, "
@@ -72,6 +73,16 @@ function ciniki_musicfestivals_sapos_itemLookup($ciniki, $tnid, $args) {
             return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.389', 'msg'=>'Unable to find requested class'));
         }
         $item = $rc['class'];
+
+        //
+        // Load the festival
+        //
+        ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'festivalLoad');
+        $rc = ciniki_musicfestivals_festivalLoad($ciniki, $tnid, $item['festival_id']);
+        if( $rc['stat'] != 'ok' ) {
+            return $rc;
+        }
+        $festival = $rc['festival'];
         
         $item['flags'] = 0x28;
         if( ($festival['flags']&0x0100) == 0x0100 ) {
