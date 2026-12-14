@@ -18,26 +18,42 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
     $blocks = array();
 
     $settings = isset($request['site']['settings']) ? $request['site']['settings'] : array();
-    $display = 'sections';
     $date_format = 'D, M j, Y';
     $js = '';
 
     //
     // Load current festival
     //
-    ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'wng', 'festivalLoad');
+/*    ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'wng', 'festivalLoad');
     $rc = ciniki_musicfestivals_wng_festivalLoad($ciniki, $tnid, $request);
     if( $rc['stat'] != 'ok' ) {
         return array('stat'=>'ok', 'blocks'=>[[
             'type' => 'msg', 
             'level' => 'error', 
-            'message' => 'Festival is now closed',
+            'content' => 'Festival is now closed',
             ]]);
        
     }
     $festival = $rc['festival'];
-    $request['cur_uri_pos']+=3;
-    $base_url = $request['ssl_domain_base_url'] . '/account/musicfestival/' . $festival['permalink'] . '/volunteer';
+    */
+    $festivals = $args['festivals'];
+    foreach($festivals as $festival) {
+        if( !isset($festival['volunteer']['status']) || $festival['volunteer']['status'] != 30 ) {
+            continue;
+        }
+        $festival_ids[] = $festival['id'];
+    }
+
+    if( count($festival_ids) == 0 ) {
+        return array('stat'=>'ok', 'blocks'=>[[
+            'type' => 'msg', 
+            'level' => 'error', 
+            'content' => 'You are not currently approved for any festivals.',
+            ]]);
+    }
+
+    $request['cur_uri_pos']+=1;
+    $base_url = $request['ssl_domain_base_url'] . '/account/musicfestival/volunteer';
     $back = '';
     $filters = '';
     foreach(['date', 'role', 'discipline', 'location'] as $f) {
@@ -53,27 +69,6 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
     }
 
     //
-    // Check for a locations section on a page
-    //
-    $strsql = "SELECT sections.id, "
-        . "sections.page_id "
-        . "FROM ciniki_wng_sections AS sections "
-        . "WHERE sections.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-        . "AND sections.ref = 'ciniki.musicfestivals.locations' "
-        . "AND settings like '%\"festival-id\":\"" . ciniki_core_dbQuote($ciniki, $festival['id']) . "\"%' "
-        . "LIMIT 1 "
-        . "";
-    $rc = ciniki_core_dbHashQuery($ciniki, $strsql, 'ciniki.musicfestivals', 'section');
-    if( $rc['stat'] != 'ok' ) {
-        return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1584', 'msg'=>'Unable to load page', 'err'=>$rc['err']));
-    }
-    if( isset($rc['section']) ) {
-        if( isset($request['site']['pages'][$rc['section']['page_id']]) ) {
-            $locations_base_url = $request['ssl_domain_base_url'] . $request['site']['pages'][$rc['section']['page_id']]['path'];
-        }
-    }
-
-    //
     // Load the tenant settings
     //
     ciniki_core_loadMethod($ciniki, 'ciniki', 'tenants', 'private', 'intlSettings');
@@ -84,243 +79,288 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
     $intl_timezone = $rc['settings']['intl-default-timezone'];
     
     $now = new DateTime('now', new DateTimezone($intl_timezone));
+    $upcoming_shifts = [];
 
-    //
-    // Parse and check the approved roles for this volunteer
-    //
-    $volunteer = $args['volunteer'];
-    $roles = [];
-    if( isset($volunteer['approved_roles']) ) {
-        $roles = explode('::', $volunteer['approved_roles']);
-    }
+    foreach($festivals as $fid => $festival) {
+        if( !isset($festival['volunteer']) ) {
+            continue;
+        }
 
-    $css_width_limit = 'limit-width limit-width-80';
+        //
+        // Check for a locations section on a page
+        //
+        $strsql = "SELECT sections.id, "
+            . "sections.page_id "
+            . "FROM ciniki_wng_sections AS sections "
+            . "WHERE sections.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+            . "AND sections.ref = 'ciniki.musicfestivals.locations' "
+            . "AND settings like '%\"festival-id\":\"" . ciniki_core_dbQuote($ciniki, $festival['id']) . "\"%' "
+            . "LIMIT 1 "
+            . "";
+        $rc = ciniki_core_dbHashQuery($ciniki, $strsql, 'ciniki.musicfestivals', 'section');
+        if( $rc['stat'] != 'ok' ) {
+            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1584', 'msg'=>'Unable to load page', 'err'=>$rc['err']));
+        }
+        if( isset($rc['section']) ) {
+            if( isset($request['site']['pages'][$rc['section']['page_id']]) ) {
+                $locations_base_url = $request['ssl_domain_base_url'] . $request['site']['pages'][$rc['section']['page_id']]['path'];
+            }
+        }
 
-    if( count($roles) <= 0 ) {
-        $blocks[] = [
-            'type' => 'msg',
-            'level' => 'error',
-            'class' => $css_width_limit,
-            'content' => 'No shifts available',
-            ];
-        $blocks[] = [
-            'type' => 'buttons',
-            'class' => 'aligncenter ' . $css_width_limit,
-            'items' => [
-                ['url' => $back_url, 'text' => 'Back'],
-                ],
-            ];
-        return array('stat'=>'ok', 'blocks'=>$blocks);
-    }
+        //
+        // Parse and check the approved roles for this volunteer
+        //
+        $volunteer = $festival['volunteer'];
+        $roles = [];
+        if( isset($volunteer['approved_roles']) ) {
+            $roles = explode('::', $volunteer['approved_roles']);
+        }
 
-    //
-    // Load the locations
-    //
-    ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'locationsLoad');
-    $rc = ciniki_musicfestivals_locationsLoad($ciniki, $tnid, $volunteer['festival_id']);
-    if( $rc['stat'] != 'ok' ) {
-        return $rc;
-    }
-    $locations = isset($rc['locations']) ? $rc['locations'] : array();
+        $css_width_limit = ''; //'limit-width limit-width-80';
 
-    //
-    // Get the shifts discipline(s)
-    //
-    $disciplines = [];
-    if( isset($festival['volunteers-discipline-format']) 
-        && $festival['volunteers-discipline-format'] == 'section' 
-        ) {
+        if( count($roles) <= 0 ) {
+            continue;
+/*            $blocks[] = [
+                'type' => 'msg',
+                'level' => 'error',
+                'class' => $css_width_limit,
+                'content' => 'No shifts available',
+                ];
+            $blocks[] = [
+                'type' => 'buttons',
+                'class' => 'aligncenter ' . $css_width_limit,
+                'items' => [
+                    ['url' => $back_url, 'text' => 'Back'],
+                    ],
+                ]; */
+//            return array('stat'=>'ok', 'blocks'=>$blocks);
+        }
+
+        //
+        // Load the locations
+        //
+        ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'locationsLoad');
+        $rc = ciniki_musicfestivals_locationsLoad($ciniki, $tnid, $volunteer['festival_id']);
+        if( $rc['stat'] != 'ok' ) {
+            return $rc;
+        }
+        $locations = isset($rc['locations']) ? $rc['locations'] : array();
+
+        //
+        // Get the shifts discipline(s)
+        //
+        $disciplines = [];
+        if( isset($festival['volunteers-discipline-format']) 
+            && $festival['volunteers-discipline-format'] == 'section' 
+            ) {
+            $strsql = "SELECT shifts.id, "
+                . "GROUP_CONCAT(DISTINCT sections.name SEPARATOR ', ') AS disciplines "
+                . "FROM ciniki_musicfestival_volunteer_shifts AS shifts "
+                . "INNER JOIN ciniki_musicfestival_locations AS rooms ON ("
+                    . "("
+                        . "(shifts.object = 'ciniki.musicfestivals.location' AND shifts.object_id = rooms.id) "
+                        . "OR (shifts.object = 'ciniki.musicfestivals.building' AND shifts.object_id = rooms.building_id) "
+                        . " ) "
+                    . "AND rooms.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "INNER JOIN ciniki_musicfestival_schedule_divisions AS divisions ON ("
+                    . "shifts.shift_date = divisions.division_date "
+                    . "AND rooms.id = divisions.location_id "
+                    . "AND divisions.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "INNER JOIN ciniki_musicfestival_schedule_timeslots AS timeslots ON ("
+                    . "divisions.id = timeslots.sdivision_id "
+                    . "AND timeslots.slot_time > shifts.start_time "
+                    . "AND timeslots.slot_time < shifts.end_time "
+                    . "AND timeslots.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "INNER JOIN ciniki_musicfestival_schedule_sections AS sections ON ("
+                    . "divisions.ssection_id = sections.id "
+                    . "AND sections.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "WHERE shifts.festival_id = '" . ciniki_core_dbQuote($ciniki, $volunteer['festival_id']) . "' "
+                . "AND shifts.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . "GROUP BY shifts.id "
+                . "ORDER BY shifts.id "
+                . "";
+            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryIDTree');
+            $rc = ciniki_core_dbHashQueryIDTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
+                array('container'=>'shifts', 'fname'=>'id', 'fields'=>array('id', 'disciplines')),
+                ));
+            if( $rc['stat'] != 'ok' ) {
+                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1479', 'msg'=>'Unable to load shifts', 'err'=>$rc['err']));
+            }
+            $disciplines = isset($rc['shifts']) ? $rc['shifts'] : array();
+        } 
+        elseif( isset($festival['volunteers-discipline-format']) 
+            && $festival['volunteers-discipline-format'] == 'division' 
+            ) {
+            $strsql = "SELECT shifts.id, "
+                . "GROUP_CONCAT(DISTINCT divisions.name SEPARATOR ', ') AS disciplines "
+                . "FROM ciniki_musicfestival_volunteer_shifts AS shifts "
+                . "INNER JOIN ciniki_musicfestival_locations AS rooms ON ("
+                    . "("
+                        . "(shifts.object = 'ciniki.musicfestivals.location' AND shifts.object_id = rooms.id) "
+                        . "OR (shifts.object = 'ciniki.musicfestivals.building' AND shifts.object_id = rooms.building_id) "
+                        . " ) "
+                    . "AND rooms.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "INNER JOIN ciniki_musicfestival_schedule_divisions AS divisions ON ("
+                    . "shifts.shift_date = divisions.division_date "
+                    . "AND rooms.id = divisions.location_id "
+                    . "AND divisions.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "INNER JOIN ciniki_musicfestival_schedule_timeslots AS timeslots ON ("
+                    . "divisions.id = timeslots.sdivision_id "
+                    . "AND timeslots.slot_time > shifts.start_time "
+                    . "AND timeslots.slot_time < shifts.end_time "
+                    . "AND timeslots.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "WHERE shifts.festival_id = '" . ciniki_core_dbQuote($ciniki, $volunteer['festival_id']) . "' "
+                . "AND shifts.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . "GROUP BY shifts.id "
+                . "ORDER BY shifts.id "
+                . "";
+            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryIDTree');
+            $rc = ciniki_core_dbHashQueryIDTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
+                array('container'=>'shifts', 'fname'=>'id', 'fields'=>array('id', 'disciplines')),
+                ));
+            if( $rc['stat'] != 'ok' ) {
+                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1630', 'msg'=>'Unable to load shifts', 'err'=>$rc['err']));
+            }
+            $disciplines = isset($rc['shifts']) ? $rc['shifts'] : array();
+        } 
+        elseif( isset($festival['volunteers-discipline-format']) 
+            && $festival['volunteers-discipline-format'] == 'syllabussection' 
+            ) {
+            $strsql = "SELECT shifts.id, "
+                . "GROUP_CONCAT(DISTINCT sections.name SEPARATOR ', ') AS disciplines "
+                . "FROM ciniki_musicfestival_volunteer_shifts AS shifts "
+                . "INNER JOIN ciniki_musicfestival_locations AS rooms ON ("
+                    . "("
+                        . "(shifts.object = 'ciniki.musicfestivals.location' AND shifts.object_id = rooms.id) "
+                        . "OR (shifts.object = 'ciniki.musicfestivals.building' AND shifts.object_id = rooms.building_id) "
+                        . " ) "
+                    . "AND rooms.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "INNER JOIN ciniki_musicfestival_schedule_divisions AS divisions ON ("
+                    . "shifts.shift_date = divisions.division_date "
+                    . "AND rooms.id = divisions.location_id "
+                    . "AND divisions.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "INNER JOIN ciniki_musicfestival_schedule_timeslots AS timeslots ON ("
+                    . "divisions.id = timeslots.sdivision_id "
+                    . "AND timeslots.slot_time > shifts.start_time "
+                    . "AND timeslots.slot_time < shifts.end_time "
+                    . "AND timeslots.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "LEFT JOIN ciniki_musicfestival_registrations AS registrations ON ("
+                    . "timeslots.id = registrations.timeslot_id "
+                    . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "LEFT JOIN ciniki_musicfestival_classes AS classes ON ("
+                    . "registrations.class_id = classes.id "
+                    . "AND classes.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "LEFT JOIN ciniki_musicfestival_categories AS categories ON ("
+                    . "classes.category_id = categories.id "
+                    . "AND categories.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "LEFT JOIN ciniki_musicfestival_sections AS sections ON ("
+                    . "categories.section_id = sections.id "
+                    . "AND sections.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                    . ") "
+                . "WHERE shifts.festival_id = '" . ciniki_core_dbQuote($ciniki, $volunteer['festival_id']) . "' "
+                . "AND shifts.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . "GROUP BY shifts.id "
+                . "ORDER BY shifts.id "
+                . "";
+            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryIDTree');
+            $rc = ciniki_core_dbHashQueryIDTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
+                array('container'=>'shifts', 'fname'=>'id', 'fields'=>array('id', 'disciplines')),
+                ));
+            if( $rc['stat'] != 'ok' ) {
+                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1631', 'msg'=>'Unable to load shifts', 'err'=>$rc['err']));
+            }
+            $disciplines = isset($rc['shifts']) ? $rc['shifts'] : array();
+        }
+
+        //
+        // Get the shifts for the approved roles
+        //
         $strsql = "SELECT shifts.id, "
-            . "GROUP_CONCAT(DISTINCT sections.name SEPARATOR ', ') AS disciplines "
+            . "shifts.uuid, "
+            . "shifts.shift_date, "
+            . "shifts.shift_date AS shift_date_text, "
+            . "TIME_FORMAT(shifts.start_time, '%l:%i %p') as start_time, "
+            . "TIME_FORMAT(shifts.end_time, '%l:%i %p') AS end_time, "
+            . "TIME_FORMAT(shifts.start_time, '%H%i') as sort_start_time, "
+            . "TIME_FORMAT(shifts.end_time, '%H%i') as sort_end_time, "
+            . "shifts.object, "
+            . "shifts.object_id, "
+            . "shifts.role, "
+            . "shifts.min_volunteers, "
+            . "shifts.max_volunteers, "
+            . "shifts.notes AS shift_notes, "
+            . "IFNULL(assigned.id, 0) AS assignment_id, "
+            . "COUNT(assigned.volunteer_id) AS num_volunteers "
             . "FROM ciniki_musicfestival_volunteer_shifts AS shifts "
-            . "INNER JOIN ciniki_musicfestival_locations AS rooms ON ("
-                . "("
-                    . "(shifts.object = 'ciniki.musicfestivals.location' AND shifts.object_id = rooms.id) "
-                    . "OR (shifts.object = 'ciniki.musicfestivals.building' AND shifts.object_id = rooms.building_id) "
-                    . " ) "
-                . "AND rooms.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+            . "LEFT JOIN ciniki_musicfestival_volunteer_assignments AS assigned ON ("
+                . "shifts.id = assigned.shift_id "
+                . "AND assigned.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
                 . ") "
-            . "INNER JOIN ciniki_musicfestival_schedule_divisions AS divisions ON ("
-                . "shifts.shift_date = divisions.division_date "
-                . "AND rooms.id = divisions.location_id "
-                . "AND divisions.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "INNER JOIN ciniki_musicfestival_schedule_timeslots AS timeslots ON ("
-                . "divisions.id = timeslots.sdivision_id "
-                . "AND timeslots.slot_time > shifts.start_time "
-                . "AND timeslots.slot_time < shifts.end_time "
-                . "AND timeslots.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "INNER JOIN ciniki_musicfestival_schedule_sections AS sections ON ("
-                . "divisions.ssection_id = sections.id "
-                . "AND sections.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "WHERE shifts.festival_id = '" . ciniki_core_dbQuote($ciniki, $volunteer['festival_id']) . "' "
+    //        . "LEFT JOIN ciniki_musicfestival_volunteers AS volunteers ON ("
+    //            . "assigned.volunteer_id = volunteers.id "
+    //            . "AND volunteers.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+    //            . ") "
+            . "WHERE shifts.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
             . "AND shifts.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+            . "AND shifts.role IN (" . ciniki_core_dbQuoteList($ciniki, $roles) . ") "
+            . "AND (shifts.flags&0x01) = 0x01 " // Online signups
+            . "AND shifts.shift_date >= '" . ciniki_core_dbQuote($ciniki, $now->format('Y-m-d')) . "' "
             . "GROUP BY shifts.id "
-            . "ORDER BY shifts.id "
+            . "ORDER BY shifts.shift_date, shifts.role, shifts.object, shifts.object_id, assigned.volunteer_id "
             . "";
         ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryIDTree');
         $rc = ciniki_core_dbHashQueryIDTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
-            array('container'=>'shifts', 'fname'=>'id', 'fields'=>array('id', 'disciplines')),
-            ));
-        if( $rc['stat'] != 'ok' ) {
-            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1479', 'msg'=>'Unable to load shifts', 'err'=>$rc['err']));
-        }
-        $disciplines = isset($rc['shifts']) ? $rc['shifts'] : array();
-    } 
-    elseif( isset($festival['volunteers-discipline-format']) 
-        && $festival['volunteers-discipline-format'] == 'division' 
-        ) {
-        $strsql = "SELECT shifts.id, "
-            . "GROUP_CONCAT(DISTINCT divisions.name SEPARATOR ', ') AS disciplines "
-            . "FROM ciniki_musicfestival_volunteer_shifts AS shifts "
-            . "INNER JOIN ciniki_musicfestival_locations AS rooms ON ("
-                . "("
-                    . "(shifts.object = 'ciniki.musicfestivals.location' AND shifts.object_id = rooms.id) "
-                    . "OR (shifts.object = 'ciniki.musicfestivals.building' AND shifts.object_id = rooms.building_id) "
-                    . " ) "
-                . "AND rooms.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "INNER JOIN ciniki_musicfestival_schedule_divisions AS divisions ON ("
-                . "shifts.shift_date = divisions.division_date "
-                . "AND rooms.id = divisions.location_id "
-                . "AND divisions.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "INNER JOIN ciniki_musicfestival_schedule_timeslots AS timeslots ON ("
-                . "divisions.id = timeslots.sdivision_id "
-                . "AND timeslots.slot_time > shifts.start_time "
-                . "AND timeslots.slot_time < shifts.end_time "
-                . "AND timeslots.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "WHERE shifts.festival_id = '" . ciniki_core_dbQuote($ciniki, $volunteer['festival_id']) . "' "
-            . "AND shifts.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-            . "GROUP BY shifts.id "
-            . "ORDER BY shifts.id "
-            . "";
-        ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryIDTree');
-        $rc = ciniki_core_dbHashQueryIDTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
-            array('container'=>'shifts', 'fname'=>'id', 'fields'=>array('id', 'disciplines')),
-            ));
-        if( $rc['stat'] != 'ok' ) {
-            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1630', 'msg'=>'Unable to load shifts', 'err'=>$rc['err']));
-        }
-        $disciplines = isset($rc['shifts']) ? $rc['shifts'] : array();
-    } 
-    elseif( isset($festival['volunteers-discipline-format']) 
-        && $festival['volunteers-discipline-format'] == 'syllabussection' 
-        ) {
-        $strsql = "SELECT shifts.id, "
-            . "GROUP_CONCAT(DISTINCT sections.name SEPARATOR ', ') AS disciplines "
-            . "FROM ciniki_musicfestival_volunteer_shifts AS shifts "
-            . "INNER JOIN ciniki_musicfestival_locations AS rooms ON ("
-                . "("
-                    . "(shifts.object = 'ciniki.musicfestivals.location' AND shifts.object_id = rooms.id) "
-                    . "OR (shifts.object = 'ciniki.musicfestivals.building' AND shifts.object_id = rooms.building_id) "
-                    . " ) "
-                . "AND rooms.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "INNER JOIN ciniki_musicfestival_schedule_divisions AS divisions ON ("
-                . "shifts.shift_date = divisions.division_date "
-                . "AND rooms.id = divisions.location_id "
-                . "AND divisions.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "INNER JOIN ciniki_musicfestival_schedule_timeslots AS timeslots ON ("
-                . "divisions.id = timeslots.sdivision_id "
-                . "AND timeslots.slot_time > shifts.start_time "
-                . "AND timeslots.slot_time < shifts.end_time "
-                . "AND timeslots.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "LEFT JOIN ciniki_musicfestival_registrations AS registrations ON ("
-                . "timeslots.id = registrations.timeslot_id "
-                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "LEFT JOIN ciniki_musicfestival_classes AS classes ON ("
-                . "registrations.class_id = classes.id "
-                . "AND classes.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "LEFT JOIN ciniki_musicfestival_categories AS categories ON ("
-                . "classes.category_id = categories.id "
-                . "AND categories.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "LEFT JOIN ciniki_musicfestival_sections AS sections ON ("
-                . "categories.section_id = sections.id "
-                . "AND sections.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-                . ") "
-            . "WHERE shifts.festival_id = '" . ciniki_core_dbQuote($ciniki, $volunteer['festival_id']) . "' "
-            . "AND shifts.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-            . "GROUP BY shifts.id "
-            . "ORDER BY shifts.id "
-            . "";
-        ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryIDTree');
-        $rc = ciniki_core_dbHashQueryIDTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
-            array('container'=>'shifts', 'fname'=>'id', 'fields'=>array('id', 'disciplines')),
-            ));
-        if( $rc['stat'] != 'ok' ) {
-            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1631', 'msg'=>'Unable to load shifts', 'err'=>$rc['err']));
-        }
-        $disciplines = isset($rc['shifts']) ? $rc['shifts'] : array();
-    }
-
-    //
-    // Get the shifts for the approved roles
-    //
-    $strsql = "SELECT shifts.id, "
-        . "shifts.uuid, "
-        . "shifts.shift_date, "
-        . "shifts.shift_date AS shift_date_text, "
-        . "TIME_FORMAT(shifts.start_time, '%l:%i %p') as start_time, "
-        . "TIME_FORMAT(shifts.end_time, '%l:%i %p') AS end_time, "
-        . "TIME_FORMAT(shifts.start_time, '%H%i') as sort_start_time, "
-        . "TIME_FORMAT(shifts.end_time, '%H%i') as sort_end_time, "
-        . "shifts.object, "
-        . "shifts.object_id, "
-        . "shifts.role, "
-        . "shifts.min_volunteers, "
-        . "shifts.max_volunteers, "
-        . "shifts.notes AS shift_notes, "
-        . "IFNULL(assigned.id, 0) AS assignment_id, "
-        . "COUNT(assigned.volunteer_id) AS num_volunteers "
-        . "FROM ciniki_musicfestival_volunteer_shifts AS shifts "
-        . "LEFT JOIN ciniki_musicfestival_volunteer_assignments AS assigned ON ("
-            . "shifts.id = assigned.shift_id "
-            . "AND assigned.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-            . ") "
-//        . "LEFT JOIN ciniki_musicfestival_volunteers AS volunteers ON ("
-//            . "assigned.volunteer_id = volunteers.id "
-//            . "AND volunteers.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-//            . ") "
-        . "WHERE shifts.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
-        . "AND shifts.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-        . "AND shifts.role IN (" . ciniki_core_dbQuoteList($ciniki, $roles) . ") "
-        . "AND (shifts.flags&0x01) = 0x01 " // Online signups
-        . "AND shifts.shift_date >= '" . ciniki_core_dbQuote($ciniki, $now->format('Y-m-d')) . "' "
-        . "GROUP BY shifts.id "
-        . "ORDER BY shifts.shift_date, shifts.role, shifts.object, shifts.object_id, assigned.volunteer_id "
-        . "";
-    ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryIDTree');
-    $rc = ciniki_core_dbHashQueryIDTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
-//        array('container'=>'dates', 'fname'=>'shift_date', 
-//            'fields'=>array('shift_date', 'shift_date_text'),
-//            'utctotz'=>array('shift_date_text'=>array('timezone'=>'UTC', 'format'=>$date_format)),
-//            ),
-//        array('container'=>'roles', 'fname'=>'role', 
-//            'fields'=>array('name'=>'role'),
-//            ),
-        array('container'=>'shifts', 'fname'=>'uuid', 
-            'fields'=>array('id', 'uuid', 'shift_date', 'shift_date_text', 'start_time', 'end_time', 
-                'assignment_id',
-                'sort_start_time', 'sort_end_time', 
-                'object', 'object_id', 'role', 
-                'min_volunteers', 'max_volunteers', 'shift_notes', 'num_volunteers',
+    //        array('container'=>'dates', 'fname'=>'shift_date', 
+    //            'fields'=>array('shift_date', 'shift_date_text'),
+    //            'utctotz'=>array('shift_date_text'=>array('timezone'=>'UTC', 'format'=>$date_format)),
+    //            ),
+    //        array('container'=>'roles', 'fname'=>'role', 
+    //            'fields'=>array('name'=>'role'),
+    //            ),
+            array('container'=>'shifts', 'fname'=>'uuid', 
+                'fields'=>array('id', 'uuid', 'shift_date', 'shift_date_text', 'start_time', 'end_time', 
+                    'assignment_id',
+                    'sort_start_time', 'sort_end_time', 
+                    'object', 'object_id', 'role', 
+                    'min_volunteers', 'max_volunteers', 'shift_notes', 'num_volunteers',
+                    ),
+                'utctotz'=>array('shift_date_text'=>array('timezone'=>'UTC', 'format'=>$date_format)),
                 ),
-            'utctotz'=>array('shift_date_text'=>array('timezone'=>'UTC', 'format'=>$date_format)),
-            ),
-        ));
-    if( $rc['stat'] != 'ok' ) {
-        return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1260', 'msg'=>'Unable to load shifts', 'err'=>$rc['err']));
+            ));
+        if( $rc['stat'] != 'ok' ) {
+            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1260', 'msg'=>'Unable to load shifts', 'err'=>$rc['err']));
+        }
+        if( isset($rc['shifts']) ) {
+            foreach($rc['shifts'] as $shift) {
+                $shift['festival_id'] = $festival['id'];
+                $dt = new DateTime($shift['shift_date'] . ' ' . $shift['start_time'], new DateTimezone($intl_timezone));
+                $shift['timestamp'] = $dt->format('U');
+                $shift['shift_times_text'] = $shift['start_time'] . ' - ' . $shift['end_time'];
+                $upcoming_shifts[] = $shift;
+            }
+        }
+//        $upcoming_shifts = isset($rc['shifts']) ? $rc['shifts'] : array();
     }
-    $upcoming_shifts = isset($rc['shifts']) ? $rc['shifts'] : array();
+
+    uasort($upcoming_shifts, function($a, $b) {
+        if( $a['timestamp'] == $b['timestamp'] ) {
+            return 0;
+        }
+        return $a['timestamp'] < $b['timestamp'] ? -1 : 1;
+        });
 
     if( count($upcoming_shifts) == 0 ) {
         $blocks[] = [
@@ -333,7 +373,7 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
             'type' => 'buttons',
             'class' => 'aligncenter ' . $css_width_limit,
             'items' => [
-                ['url' => $back_url, 'text' => 'Back'],
+                ['url' => $base_url, 'text' => 'Back'],
                 ],
             ];
         return array('stat'=>'ok', 'blocks'=>$blocks);
@@ -353,6 +393,10 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
         //
         // Filter out unwanted shifts
         //
+        if( !isset($festivals[$shift['festival_id']]) ) {
+            continue;
+        }
+        $festival = $festivals[$shift['festival_id']];
 
         if( !isset($available_roles[$shift['role']]) ) {
             $available_roles[$shift['role']] = [
@@ -413,9 +457,9 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
         //
         $shift['buttons'] = '';
         $shift['status'] = '';
-        if( isset($args['volunteer']['shifts'][$shift['id']]) ) {
+        if( isset($festival['volunteer']['shifts'][$shift['id']]) ) {
             $shift['assigned'] = 'yes';
-            if( $args['volunteer']['shifts'][$shift['id']]['assignment_status'] == 30 ) {
+            if( $festival['volunteer']['shifts'][$shift['id']]['assignment_status'] == 30 ) {
                 $shift['status'] .= "Your Shift";
             } else {
                 $shift['status'] .= "Request Pending";
@@ -517,8 +561,10 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
     //
     // Display the selected shift
     //
-    if( isset($selected_shift) ) {
+    if( isset($selected_shift) && isset($festivals[$selected_shift['festival_id']]) ) {
         $shift = $selected_shift;
+        $festival = $festivals[$shift['festival_id']];
+        $volunteer = $festival['volunteer'];
 
         $action = 'view';
         if( isset($request['uri_split'][($request['cur_uri_pos']+2)]) ) {
@@ -544,9 +590,9 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
             $content .= preg_replace("/\n/", '', $shift['shift_notes']) . "<br/>";
         }
         $alert_email_content = $content;
-        if( isset($festival["volunteers-role-{$shift['role']}-description"]) 
-            && $festival["volunteers-role-{$shift['role']}-description"] != '' ) {
-            $content .= preg_replace("/\n/", '', $festival["volunteers-role-{$shift['role']}-description"]);
+        if( isset($shift['festival']["volunteers-role-{$shift['role']}-description"]) 
+            && $shift['festival']["volunteers-role-{$shift['role']}-description"] != '' ) {
+            $content .= preg_replace("/\n/", '', $shift['festival']["volunteers-role-{$shift['role']}-description"]);
         }
         $blocks[] = [
             'type' => 'text',
@@ -556,7 +602,7 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
             ];
         $buttons = [];
         // Cancelling a shift
-        if( isset($args['volunteer']['shifts'][$shift['id']]) 
+        if( isset($festival['volunteer']['shifts'][$shift['id']]) 
             && isset($action) && $action == 'cancel' && isset($confirm) && $confirm == 'confirm' 
             ) {
             //
@@ -620,7 +666,7 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
                         $rc = ciniki_mail_hooks_addMessage($ciniki, $tnid, array(
                             'object' => 'ciniki.musicfestivals.volunteershift',
                             'object_id' => $shift['id'],
-                            'subject' => 'Volunteer Cancelled - ' . $volunteer['name'] . ' - ' . $date['shift_date_text'] . ' - ' . $shift['start_time'],
+                            'subject' => 'Volunteer Cancelled - ' . $volunteer['name'] . ' - ' . $shift['shift_date_text'] . ' - ' . $shift['start_time'],
                             'html_content' => $alert_email_content,
                             'customer_email' => $email,
                             ));
@@ -641,7 +687,7 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
             $buttons = [['url' => "{$back_url}", 'text' => 'Back']];
         }
         // Confirm a cancellation
-        elseif( isset($args['volunteer']['shifts'][$shift['id']]) && isset($action) && $action == 'cancel' ) {
+        elseif( isset($festival['volunteer']['shifts'][$shift['id']]) && isset($action) && $action == 'cancel' ) {
             $blocks[] = [
                 'type' => 'msg',
                 'level' => 'error',
@@ -652,8 +698,8 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
             $buttons[] = ['url' => "{$base_url}/shifts/{$selected_shift['uuid']}/cancel/confirm{$back}", 'text' => 'Yes, cancel my shift'];
         }
         // Already signed up for this shift
-        elseif( isset($args['volunteer']['shifts'][$shift['id']]) ) {
-            if( $args['volunteer']['shifts'][$shift['id']]['assignment_status'] == 30 ) {
+        elseif( isset($festival['volunteer']['shifts'][$shift['id']]) ) {
+            if( $festival['volunteer']['shifts'][$shift['id']]['assignment_status'] == 30 ) {
                 $blocks[] = [
                     'type' => 'msg',
                     'level' => 'success',
@@ -778,6 +824,7 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
             'type' => 'form',
             'title' => 'Shift Filter',
             'submit-hide' => 'yes',
+            'class' => 'volunteer-shift-filter',
             'fields' => $fields,
             'js' => $js,
             ];
@@ -795,6 +842,7 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
         else {
             $columns = [
                 ['label' => 'Date', 'field' => 'shift_date_text'],
+                ['label' => 'Time', 'field' => 'shift_times_text'],
                 ['label' => 'Location', 'field' => 'location'],
                 ];
             if( count($disciplines) > 0 ) {

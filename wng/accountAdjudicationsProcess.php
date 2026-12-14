@@ -29,7 +29,7 @@ function ciniki_musicfestivals_wng_accountAdjudicationsProcess(&$ciniki, $tnid, 
         return array('stat'=>'ok', 'blocks'=>[[
             'type' => 'msg', 
             'level' => 'error', 
-            'message' => 'Festival is now closed',
+            'content' => 'Festival is now closed',
             ]]);
        
     }

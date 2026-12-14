@@ -14,6 +14,10 @@
 // 
 function ciniki_musicfestivals_festivalLoad(&$ciniki, $tnid, $festival_id) {
 
+    if( isset($ciniki['cache']['ciniki.musicfestivals']["festival-{$festival_id}"]) ) {
+        return array('stat'=>'ok', 'festival'=>$ciniki['cache']['ciniki.musicfestivals']["festival-{$festival_id}"]);
+    }
+
     //
     // Load the tenant settings
     //
@@ -129,6 +133,8 @@ function ciniki_musicfestivals_festivalLoad(&$ciniki, $tnid, $festival_id) {
         $dt->setTimezone(new DateTimezone($intl_timezone));
         $festival['registration-crs-deadline'] = $dt->format($datetime_format);
     }
+
+    $ciniki['cache']['ciniki.musicfestivals']["festival-{$festival_id}"] = $festival;
 
     return array('stat'=>'ok', 'festival'=>$festival);
 }

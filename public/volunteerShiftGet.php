@@ -72,7 +72,7 @@ function ciniki_musicfestivals_volunteerShiftGet($ciniki) {
             'object'=>'',
             'object_id'=>'',
             'location' => (isset($args['location']) && $args['location'] != 'All' ? $args['location'] : ''),
-            'role' => (isset($args['role']) && $args['role'] != 'All' ? $args['role'] : ''),
+            'role' => (isset($args['role']) && $args['role'] != 'all' && $args['role'] != 'All' ? $args['role'] : ''),
             'flags'=>0x01,
             'min_volunteers'=>'1',
             'max_volunteers'=>'1',

@@ -30,9 +30,8 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess2(&$ciniki, $tni
         return array('stat'=>'ok', 'blocks'=>[[
             'type' => 'msg', 
             'level' => 'error', 
-            'message' => 'Festival is now closed',
+            'content' => 'Festival is now closed',
             ]]);
-       
     }
     $festival = $rc['festival'];
     $request['cur_uri_pos']++;

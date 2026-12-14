@@ -1032,6 +1032,7 @@ function ciniki_musicfestivals_volunteers($ciniki) {
             . "resources.url "
             . "FROM ciniki_musicfestival_volunteer_resources AS resources "
             . "WHERE tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
+            . "AND resources.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
             . "";
         if( isset($args['resourcecategory']) && $args['resourcecategory'] != 'All' ) {
             $strsql .= "AND category = '" . ciniki_core_dbQuote($ciniki, $args['resourcecategory']) . "' ";
@@ -1061,8 +1062,9 @@ function ciniki_musicfestivals_volunteers($ciniki) {
     //
     if( isset($args['resourcecategories']) && $args['resourcecategories'] == 'yes' ) {
         $strsql = "SELECT DISTINCT category "
-            . "FROM ciniki_musicfestival_volunteer_resources "
+            . "FROM ciniki_musicfestival_volunteer_resources AS resources "
             . "WHERE tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
+            . "AND resources.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
             . "ORDER BY category "
             . "";
         ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryArrayTree');

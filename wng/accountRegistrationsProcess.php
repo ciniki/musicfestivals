@@ -1287,7 +1287,7 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
         }
         if( isset($rc['status']) && $rc['stat'] == 'blocked' && isset($rc['err']['msg']) ) {
             $errors = $rc['err']['msg'];
-        } else {
+        } elseif( $rc['stat'] != 'updated' ) {
             if( !isset($rc['errors']) ) {
                 error_log(print_r($rc,true));
             }

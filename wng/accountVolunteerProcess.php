@@ -18,6 +18,26 @@ function ciniki_musicfestivals_wng_accountVolunteerProcess(&$ciniki, $tnid, &$re
     $display = 'sections';
 
     //
+    // Load current festivals
+    //
+    ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'wng', 'loadCurrentFestivals');
+    $rc = ciniki_musicfestivals_wng_loadCurrentFestivals($ciniki, $tnid, $request);
+    if( $rc['stat'] != 'ok' ) {
+        return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.884', 'msg'=>'', 'err'=>$rc['err']));
+    }
+    if( !isset($rc['festivals']) || count($rc['festivals']) <= 0 ) {
+        return array('stat'=>'ok', 'blocks'=>[]);
+    }
+    $festivals = $rc['festivals'];
+
+    if( count($festivals) > 1 ) {
+        ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'wng', 'accountVolunteerFestivalsProcess');
+        return ciniki_musicfestivals_wng_accountVolunteerFestivalsProcess($ciniki, $tnid, $request, $args);
+    }
+   
+    $festival = array_pop($festivals);
+
+/*    //
     // Load current festival
     //
     ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'wng', 'festivalLoad');
@@ -26,13 +46,14 @@ function ciniki_musicfestivals_wng_accountVolunteerProcess(&$ciniki, $tnid, &$re
         return array('stat'=>'ok', 'blocks'=>[[
             'type' => 'msg', 
             'level' => 'error', 
-            'message' => 'Festival is now closed',
+            'content' => 'Festival is now closed',
             ]]);
        
     }
-    $festival = $rc['festival'];
+    $festival = $rc['festival']; */
     $request['cur_uri_pos']++;
-    $base_url = $request['ssl_domain_base_url'] . '/account/musicfestival/' . $festival['permalink'] . '/volunteer';
+//    $base_url = $request['ssl_domain_base_url'] . '/account/musicfestival/' . $festival['permalink'] . '/volunteer';
+    $base_url = $request['ssl_domain_base_url'] . '/account/musicfestival/volunteer';
 
     //
     // Check if the customer is a volunteer
@@ -65,6 +86,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProcess(&$ciniki, $tnid, &$re
             ]]);
     } 
     $volunteer = $rc['volunteer'];
+    $festival['volunteer'] = $rc['volunteer'];
 
     //
     // Check for requrest
@@ -89,12 +111,13 @@ function ciniki_musicfestivals_wng_accountVolunteerProcess(&$ciniki, $tnid, &$re
             'volunteer' => $volunteer,
             ]);
     } */
-    elseif( isset($request['uri_split'][($request['cur_uri_pos']+3)]) 
-        && $request['uri_split'][($request['cur_uri_pos']+3)] == 'shifts'
+    elseif( isset($request['uri_split'][($request['cur_uri_pos']+2)]) 
+        && $request['uri_split'][($request['cur_uri_pos']+2)] == 'shifts'
         ) {
+        $request['cur_uri_pos']++;
         ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'wng', 'accountVolunteerShiftsProcess');
         return ciniki_musicfestivals_wng_accountVolunteerShiftsProcess($ciniki, $tnid, $request, [
-            'festival' => $festival,
+            'festivals' => [$festival['id'] => $festival],
             'volunteer' => $volunteer,
             ]);
     }
@@ -174,7 +197,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProcess(&$ciniki, $tnid, &$re
     if( $volunteer['status'] == 10 && (!isset($volunteer['shifts']) || count($volunteer['shifts']) == 0) ) {
         $blocks[] = [
             'type' => 'title',
-            'title' => 'My Upcoming Shifts',
+            'title' => $festival['name'] . ' - My Upcoming Shifts',
             'level' => 2,
             ];
         $blocks[] = [
@@ -188,7 +211,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProcess(&$ciniki, $tnid, &$re
         if( !isset($volunteer['shifts']) || count($volunteer['shifts']) == 0 ) {
             $blocks[] = [
                 'type' => 'title',
-                'title' => 'My Upcoming Shifts',
+                'title' => $festival['name'] . ' - My Upcoming Shifts',
                 'level' => 2,
                 ];
             $blocks[] = [
@@ -203,7 +226,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProcess(&$ciniki, $tnid, &$re
             }
             $blocks[] = [
                 'type' => 'table',
-                'title' => 'My Upcoming Shifts',
+                'title' => $festival['name'] . ' - My Upcoming Shifts',
                 'columns' => [
                     ['label' => 'Date', 'field' => 'shift_date'],
                     ['label' => 'Time', 'field' => 'shift_times'],
@@ -244,6 +267,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProcess(&$ciniki, $tnid, &$re
         . "resources.extension "
         . "FROM ciniki_musicfestival_volunteer_resources AS resources "
         . "WHERE tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+        . "AND resources.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
         . "ORDER BY category, name "
         . "";
     ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryArrayTree');
@@ -263,7 +287,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProcess(&$ciniki, $tnid, &$re
     if( count($categories) > 0 ) {
         $blocks[] = array(
             'type' => 'title', 
-            'title' => 'Volunteer Resources',
+            'title' => $festival['name'] . ' - Volunteer Resources',
             'level' => 2,
             );
         foreach($categories as $category) {
@@ -278,7 +302,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProcess(&$ciniki, $tnid, &$re
                             . "<a target='_blank' href='" . $resource['url'] . "'>" . $resource['name'] . "</a>";
                     } elseif( $resource['resourcetype'] == 50 ) {
                         $html .= ($html != '' ? '<br/>' : '')
-                            . "<a target='_blank' href='{$base_url}/resource/" . urlencode($resource['org_filename']) . "'>" . $resource['name'] . "</a>";
+                            . "<a target='_blank' href='{$base_url}/{$festival['permalink']}/resource/" . urlencode($resource['org_filename']) . "'>" . $resource['name'] . "</a>";
                     }
                 }
                 $blocks[] = array(

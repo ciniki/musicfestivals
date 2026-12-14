@@ -50,7 +50,7 @@ function ciniki_musicfestivals_wng_ssamchartProcess(&$ciniki, $tnid, &$request, 
             $blocks[] = array(
                 'type' => 'msg',
                 'level' => 'error', 
-                'message' => 'No SSAM chart available',
+                'content' => 'No SSAM chart available',
                 );
             return array('stat'=>'ok', 'blocks'=>$blocks);
         }

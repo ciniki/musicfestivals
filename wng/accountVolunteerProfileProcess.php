@@ -20,18 +20,18 @@ function ciniki_musicfestivals_wng_accountVolunteerProfileProcess(&$ciniki, $tni
     //
     // Load current festival
     //
-    ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'wng', 'festivalLoad');
+/*    ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'wng', 'festivalLoad');
     $rc = ciniki_musicfestivals_wng_festivalLoad($ciniki, $tnid, $request);
     if( $rc['stat'] != 'ok' ) {
         return array('stat'=>'ok', 'blocks'=>[[
             'type' => 'msg', 
             'level' => 'error', 
-            'message' => 'Festival is now closed',
+            'content' => 'Festival is now closed',
             ]]);
     }
-    $festival = $rc['festival'];
+    $festival = $rc['festival']; */
     $request['cur_uri_pos']++;
-    $base_url = $request['ssl_domain_base_url'] . '/account/musicfestival/' . $festival['permalink'] . '/volunteer';
+    $base_url = $request['ssl_domain_base_url'] . '/account/musicfestival/volunteer';
 
     //
     // Build the fields
@@ -39,14 +39,14 @@ function ciniki_musicfestivals_wng_accountVolunteerProfileProcess(&$ciniki, $tni
     $blocks[] = [
         'type' => 'title',
         'level' => 2,
-        'title' => 'Profile',
+        'title' => $festival['name'] . ' - Profile',
         ];
 
     if( isset($_POST['f-action']) && $_POST['f-action'] == 'update' 
         && isset($_POST['cancel']) && $_POST['cancel'] == 'Cancel'
         ) {
         if( isset($args['signup']) && $args['signup'] == 'yes' ) {
-            header("Location: " . $request['ssl_domain_base_url'] . '/account');
+            header("Location: " . $base_url);
             return array('stat'=>'exit');
         }
         header("Location: " . $base_url);
@@ -174,7 +174,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProfileProcess(&$ciniki, $tni
                     }
                 }
             }
-            if( $updated == 'yes' ) {
+            if( isset($args['volunteer']['id']) && $updated == 'yes' ) {
                 ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'tagsUpdate');
                 $rc = ciniki_core_tagsUpdate($ciniki, 'ciniki.musicfestivals', 'volunteertag', $tnid,
                     'ciniki_musicfestival_volunteer_tags', 'ciniki_musicfestivals_history',
@@ -238,7 +238,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProfileProcess(&$ciniki, $tni
                         }
                     }
                 }
-                if( $updated == 'yes' ) {
+                if( isset($args['volunteer']['id']) && $updated == 'yes' ) {
                     ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'tagsUpdate');
                     $rc = ciniki_core_tagsUpdate($ciniki, 'ciniki.musicfestivals', 'volunteertag', $tnid,
                         'ciniki_musicfestival_volunteer_tags', 'ciniki_musicfestivals_history',
@@ -305,7 +305,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProfileProcess(&$ciniki, $tni
                     }
                 }
             }
-            if( $updated == 'yes' ) {
+            if( isset($args['volunteer']['id']) && $updated == 'yes' ) {
                 ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'tagsUpdate');
                 $rc = ciniki_core_tagsUpdate($ciniki, 'ciniki.musicfestivals', 'volunteertag', $tnid,
                     'ciniki_musicfestival_volunteer_tags', 'ciniki_musicfestivals_history',
@@ -370,7 +370,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProfileProcess(&$ciniki, $tni
                     }
                 }
             }
-            if( $updated == 'yes' ) {
+            if( isset($args['volunteer']['id']) && $updated == 'yes' ) {
                 ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'tagsUpdate');
                 $rc = ciniki_core_tagsUpdate($ciniki, 'ciniki.musicfestivals', 'volunteertag', $tnid,
                     'ciniki_musicfestival_volunteer_tags', 'ciniki_musicfestivals_history',
@@ -502,7 +502,7 @@ function ciniki_musicfestivals_wng_accountVolunteerProfileProcess(&$ciniki, $tni
             'type' => 'buttons',
             'class' => 'limit-width limit-width-60 aligncenter',
             'list' => array(
-                array('url' => $base_url . '/edit', 'text' => 'Edit Profile'),
+                array('url' => $base_url . '/' . $festival['permalink'] . '/edit', 'text' => 'Edit Profile'),
                 ),
             );
     }

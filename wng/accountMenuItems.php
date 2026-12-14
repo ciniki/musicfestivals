@@ -10,7 +10,7 @@
 // Returns
 // -------
 //
-function ciniki_musicfestivals_wng_accountMenuItems($ciniki, $tnid, $request, $args) {
+function ciniki_musicfestivals_wng_accountMenuItems(&$ciniki, $tnid, &$request, $args) {
 
     $items = [];
 
@@ -21,7 +21,7 @@ function ciniki_musicfestivals_wng_accountMenuItems($ciniki, $tnid, $request, $a
     // Load current festival
     //
     ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'wng', 'loadCurrentFestivals');
-    $rc = ciniki_musicfestivals_wng_loadCurrentFestivals($ciniki, $tnid);
+    $rc = ciniki_musicfestivals_wng_loadCurrentFestivals($ciniki, $tnid, $request);
     if( $rc['stat'] != 'ok' ) {
         return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.884', 'msg'=>'', 'err'=>$rc['err']));
     }
@@ -29,6 +29,8 @@ function ciniki_musicfestivals_wng_accountMenuItems($ciniki, $tnid, $request, $a
         return array('stat'=>'ok', 'blocks'=>[]);
     }
     $festivals = $rc['festivals'];
+
+    $volunteer_festivals = [];
 
     $priority = 3750;
     foreach($festivals as $festival) {
@@ -206,13 +208,7 @@ function ciniki_musicfestivals_wng_accountMenuItems($ciniki, $tnid, $request, $a
         if( ciniki_core_checkModuleFlags($ciniki, 'ciniki.musicfestivals', 0x01) 
             && (!isset($festival['volunteers-account-menu']) || $festival['volunteers-account-menu'] == 'yes') 
             ) {
-            $festival_items[] = array(
-                'title' => 'Volunteer', 
-                'priority' => 3746, 
-                'selected' => isset($args['selected']) && $args['selected'] == 'musicfestival/volunteer' ? 'yes' : 'no',
-                'ref' => 'ciniki.musicfestivals.volunteer',
-                'url' => $base_url . '/musicfestival/' . $festival['permalink'] . '/volunteer',
-                );
+            $volunteer_festivals[] = $festival;
         }
 
         //
@@ -237,6 +233,40 @@ function ciniki_musicfestivals_wng_accountMenuItems($ciniki, $tnid, $request, $a
                 $items[] = $item;
             }
         }
+    }
+
+    //
+    // Check if volunteers are enabled
+    //
+    if( count($volunteer_festivals) > 0 ) {
+        $items[] = array(
+            'title' => 'Volunteer', 
+            'priority' => 3746, 
+            'selected' => isset($args['selected']) && $args['selected'] == 'musicfestival/volunteer' ? 'yes' : 'no',
+            'ref' => 'ciniki.musicfestivals.volunteer',
+            'url' => $base_url . '/musicfestival/volunteer',
+            ); 
+        
+/*        $volunteer_items = [];
+        foreach($volunteer_festivals AS $festival) {
+            $volunteer_items[] = array(
+                'title' => $festival['name'], 
+                'priority' => 3746, 
+                'selected' => isset($args['selected']) && $args['selected'] == 'musicfestival/volunteer' ? 'yes' : 'no',
+                'ref' => 'ciniki.musicfestivals.volunteer',
+                'url' => $base_url . '/musicfestival/' . $festival['permalink'] . '/volunteer',
+                );
+        }
+        if( count($volunteer_items) > 1 ) {
+            $items[] = [
+                'title' => 'Volunteer',
+                'priority' => 3746,
+                'items' => $volunteer_items,
+                ];
+        } elseif( count($volunteer_items) == 1 ) {
+            $volunteer_items[0]['title'] = 'Volunteer';
+            $items[] = $volunteer_items[0];
+        }  */
     }
 
     //
@@ -273,7 +303,7 @@ function ciniki_musicfestivals_wng_accountMenuItems($ciniki, $tnid, $request, $a
     //
     // Check for past festival registrations
     //
-    if( isset($festival) ) {
+//    if( isset($festival) ) {
         $strsql = "SELECT DISTINCT registrations.festival_id "
             . "FROM ciniki_musicfestival_registrations AS registrations "
             . "INNER JOIN ciniki_musicfestivals AS festivals ON ("
@@ -289,7 +319,6 @@ function ciniki_musicfestivals_wng_accountMenuItems($ciniki, $tnid, $request, $a
                 . ") "
             . "AND registrations.status < 70 "
             . "AND registrations.status > 7 "
-    //        . "AND registrations.comments <> '' "
             . "AND registrations.festival_id <> '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
             . "";
         $rc = ciniki_core_dbHashQuery($ciniki, $strsql, 'ciniki.musicfestivals', 'item');
@@ -305,7 +334,7 @@ function ciniki_musicfestivals_wng_accountMenuItems($ciniki, $tnid, $request, $a
                 'url' => $base_url . '/pastmusicfestivals',
                 );
         }
-    }
+//    }
 
     return array('stat'=>'ok', 'items'=>$items);
 }

@@ -205,6 +205,8 @@ function ciniki_musicfestivals_volunteerLoad($ciniki, $tnid, $args) {
             }
             $volunteer['shifts'][$sid]['shift_times'] = $shift['start_time'] . ' - ' . $shift['end_time'];
             $volunteer['shifts'][$sid]['num_volunteers'] = isset($shift['volunteers']) ? count($shift['volunteers']) : 0;
+            $dt = new DateTime($shift['shift_date'] . ' ' . $shift['start_time'], new DateTimezone($intl_timezone));
+            $volunteer['shifts'][$sid]['timestamp'] = $dt->format('U');
         }
     }
 

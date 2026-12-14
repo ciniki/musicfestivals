@@ -21652,7 +21652,7 @@ function ciniki_musicfestivals_main() {
                 'complex_options':{'value':'id', 'name':'name'},
                 },
             'role':{'label':'Role', 'type':'select', 'options':[], 
-                'complex_options':{'value':'role', 'name':'role'},
+                'complex_options':{'value':'id', 'name':'name'},
                 },
             'flags1':{'label':'Online Signups', 'type':'flagtoggle', 'default':'on', 'bit':0x01, 'field':'flags'},
             'min_volunteers':{'label':'Minimum Volunteers', 'type':'text', 'size':'small'},
@@ -21693,7 +21693,8 @@ function ciniki_musicfestivals_main() {
                     p.roles.push(rsp.roles[i].role);
                 }
                 p.sections.other.fields.role.options = rsp.roles;
-                p.sections.other.fields.role.options.unshift({'role':'', 'role':'All'});
+                p.roles = rsp.roles;
+//                p.sections.other.fields.role.options.unshift({'role':'All', 'name':'All'});
             }
             p.refresh();
             p.show(cb);
@@ -21735,8 +21736,8 @@ function ciniki_musicfestivals_main() {
         }
         var roles = this.roles;
         var role = this.formValue('role');
-        if( role != '' && role != 'All' ) {
-            roles = [role];
+        if( role != '' && role != 'All' && role != 'all' ) {
+            roles = [role]['name'] = role;
         }
 
         var flags = 0;
@@ -21747,6 +21748,9 @@ function ciniki_musicfestivals_main() {
             for(var t in times) {
                 for(var l in locations) {
                     for(var r in roles) {
+                        if( roles[r]['name'] == 'All' ) {
+                            continue;
+                        }
                         var args = {
                             'tnid':M.curTenantID,
                             'festival_id':this.festival_id,
@@ -21755,7 +21759,7 @@ function ciniki_musicfestivals_main() {
                             'end_time':times[t].end,
                             'flags':flags,
                             'location':locations[l],
-                            'role':roles[r],
+                            'role':roles[r]['name'],
                             'min_volunteers':this.formValue('min_volunteers'),
                             'max_volunteers':this.formValue('max_volunteers'),
                             };

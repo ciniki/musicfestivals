@@ -14,6 +14,10 @@
 // 
 function ciniki_musicfestivals_loadCurrentFestival(&$ciniki, $tnid, $festival = null) {
 
+    if( isset($festival) && isset($festival['id']) && isset($ciniki['cache']['ciniki.musicfestivals']["festival-{$festival['id']}"]) ) {
+        return array('stat'=>'ok', 'festival'=>$ciniki['cache']['ciniki.musicfestivals']["festival-{$_POST['festival-id']}"]);
+    }
+
     //
     // Get the current festival
     //
@@ -113,6 +117,8 @@ function ciniki_musicfestivals_loadCurrentFestival(&$ciniki, $tnid, $festival = 
             $festival['registration-crs-open'] = 'yes';
         }
     }
+
+    $ciniki['cache']['ciniki.musicfestivals']["festival-{$festival['id']}"] = $festival;
 
     return array('stat'=>'ok', 'festival'=>$festival);
 }

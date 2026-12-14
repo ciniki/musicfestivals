@@ -30,6 +30,12 @@ function ciniki_musicfestivals_wng_festivalLoad(&$ciniki, $tnid, $request) {
         . "FROM ciniki_musicfestivals "
         . "WHERE tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' ";
     if( $request['uri_split'][0] == 'cpi' && isset($_POST['festival-id']) && $_POST['festival-id'] > 0 ) {
+        //
+        // Check if already cached
+        //
+        if( isset($ciniki['cache']['ciniki.musicfestivals']["festival-{$_POST['festival-id']}"]) ) {
+            return array('stat'=>'ok', 'festival'=>$ciniki['cache']['ciniki.musicfestivals']["festival-{$_POST['festival-id']}"]);
+        }
         $strsql .= "AND id = '" . ciniki_core_dbQuote($ciniki, $_POST['festival-id']) . "' ";
     } else {
         $strsql .= "AND permalink = '" . ciniki_core_dbQuote($ciniki, $request['uri_split'][2]) . "' ";
@@ -47,7 +53,21 @@ function ciniki_musicfestivals_wng_festivalLoad(&$ciniki, $tnid, $request) {
     }
     $festival = $rc['festival'];
 
+    //
+    // Check if cached
+    //
+    if( isset($ciniki['cache']['ciniki.musicfestivals']["festival-{$festival['id']}"]) ) {
+        return array('stat'=>'ok', 'festival'=>$ciniki['cache']['ciniki.musicfestivals']["festival-{$festival['id']}"]);
+    }
+
     ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'loadCurrentFestival');
-    return ciniki_musicfestivals_loadCurrentFestival($ciniki, $tnid, $festival);
+    $rc = ciniki_musicfestivals_loadCurrentFestival($ciniki, $tnid, $festival);
+    if( $rc['stat'] != 'ok' ) {
+        return $rc;
+    }
+
+    $ciniki['cache']['ciniki.musicfestivals']["festival-{$festival['id']}"] = $rc['festival'];
+
+    return $rc;
 }
 ?>
