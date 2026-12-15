@@ -433,6 +433,7 @@ function ciniki_musicfestivals_templates_registrationsPDF(&$ciniki, $tnid, $args
         public $right_margin = 18;
         public $top_margin = 15;
         public $header_image = null;
+        public $header_image_filename = null;
         public $header_title = '';
         public $header_sub_title = '';
         public $header_msg = '';
@@ -441,7 +442,47 @@ function ciniki_musicfestivals_templates_registrationsPDF(&$ciniki, $tnid, $args
         public $tenant_details = array();
         public $fill = 0;
 
+        public function setHeaderImage($ciniki, $tnid, $image_id) {
+            ciniki_core_loadMethod($ciniki, 'ciniki', 'images', 'private', 'loadImage');
+            $rc = ciniki_images_loadImage($ciniki, $tnid, $image_id, 'original');
+            if( $rc['stat'] == 'ok' ) {
+                $header_image = $rc['image'];
+                $height = $header_image->getImageHeight();
+                $width = $header_image->getImageWidth();
+                $this->header_image_ratio = $header_image->getImageWidth()/$header_image->getImageHeight();
+                //
+                // Load the image storage filename, adding as blob is REALLY slow!
+                //
+                ciniki_core_loadMethod($ciniki, 'ciniki', 'images', 'hooks', 'loadOriginalStorageFilename');
+                $rc = ciniki_images_hooks_loadOriginalStorageFilename($ciniki, $tnid, array('image_id'=>$image_id));
+                if( $rc['stat'] != 'ok' ) {
+                    return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1664', 'msg'=>'No image specified', 'err'=>$rc['err']));
+                }
+                $this->header_image_filename = $rc['filename'];
+            }
+            return array('stat'=>'ok');
+        }
+
         public function Header() {
+            //
+            // Check if there is an image to be output in the header.   The image
+            // will be displayed in a narrow box if the contact information is to
+            // be displayed as well.  Otherwise, image is scaled to be 100% page width
+            // but only to a maximum height of the header_height (set far below).
+            //
+            $img_width = 0;
+            if( $this->header_image_filename != '' ) {
+                $img_width = 65;
+                $available_ratio = $img_width/$this->header_height;
+                // Check if the ratio of the image will make it too large for the height,
+                // and scaled based on either height or width.
+                if( $available_ratio < $this->header_image_ratio ) {
+                    $this->Image($this->header_image_filename, $this->left_margin, 10, $img_width, $this->header_height-8, '', '', 'L', false, '150', '', false, false, 0, true);
+                } else {
+                    $this->Image($this->header_image_filename, $this->left_margin, 10, 0, $this->header_height-8, '', '', 'L', false, '150');
+                }
+            }
+/*        public function Header() {
             //
             // Check if there is an image to be output in the header.   The image
             // will be displayed in a narrow box if the contact information is to
@@ -465,7 +506,7 @@ function ciniki_musicfestivals_templates_registrationsPDF(&$ciniki, $tnid, $args
                 } else {
                     $this->Image('@'.$this->header_image->getImageBlob(), $this->left_margin, 12, 0, $this->header_height-13, '', '', 'L', 2, '150');
                 }
-            }
+            } */
 
             $this->Ln(8);
             $this->SetFont('helvetica', 'B', 20);
@@ -525,11 +566,15 @@ function ciniki_musicfestivals_templates_registrationsPDF(&$ciniki, $tnid, $args
     // Load the header image
     //
     if( isset($festival['document_logo_id']) && $festival['document_logo_id'] > 0 ) {
-        ciniki_core_loadMethod($ciniki, 'ciniki', 'images', 'private', 'loadImage');
-        $rc = ciniki_images_loadImage($ciniki, $tnid, $festival['document_logo_id'], 'original');
-        if( $rc['stat'] == 'ok' ) {
-            $pdf->header_image = $rc['image'];
+        $rc = $pdf->setHeaderImage($ciniki, $tnid, $festival['document_logo_id']);
+        if( $rc['stat'] != 'ok' ) {
+            return $rc;
         }
+//        ciniki_core_loadMethod($ciniki, 'ciniki', 'images', 'private', 'loadImage');
+//        $rc = ciniki_images_loadImage($ciniki, $tnid, $festival['document_logo_id'], 'original');
+//        if( $rc['stat'] == 'ok' ) {
+//            $pdf->header_image = $rc['image'];
+//        }
     }
 
     //
