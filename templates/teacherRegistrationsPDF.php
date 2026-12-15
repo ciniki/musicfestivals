@@ -453,7 +453,7 @@ function ciniki_musicfestivals_templates_teacherRegistrationsPDF(&$ciniki, $tnid
     $pdf->header_height = 0;
     $pdf->header_title = $festival['name'];
     $pdf->header_sub_title = '';
-    $pdf->header_msg = $festival['document_header_msg'];
+    $pdf->header_msg = isset($festival['document_header_msg']) ? $festival['document_header_msg'] : '';
 //    $pdf->footer_msg = $festival['document_footer_msg'];
 
     //

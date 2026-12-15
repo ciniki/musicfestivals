@@ -118,6 +118,7 @@ function ciniki_musicfestivals_certificatesPDF($ciniki) {
                         'title1' => '',
                         'class_code' => '', 
                         'class_name' => '',
+                        'class_cert_name' => '',
                         'category_name' => '',
                         'syllabus_section_name' => '',
                         'participation' => 0,
