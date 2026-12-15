@@ -1118,6 +1118,7 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
             // Check if virtual only class
             if( isset($selected_class['flags']) && ($selected_class['flags']&0x20) == 0x20 ) {
                 $fields['participation']['value'] = 1;
+                $participation = 1;
                 $fields['participation']['class'] = 'hidden';
                 $fields['line-participation']['class'] = 'hidden';
             }
@@ -1962,7 +1963,8 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
     $js_prices = '';
     $js_set_prices = '';
     if( ($festival['flags']&0x10) == 0x10 ) {
-        $js_prices .=  "var clslp=" . json_encode($live_prices) . ";" // live prices
+        $js_prices .= "var vo=[];"
+            . "var clslp=" . json_encode($live_prices) . ";" // live prices
             . "var clspp=" . json_encode($plus_prices) . ";" // plus prices
             . "";
         $js_set_prices .= ""
@@ -1979,7 +1981,8 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
             . "";
     }
     elseif( ($festival['flags']&0x06) == 0x06 ) {
-        $js_prices .=  "var clslp=" . json_encode($live_prices) . ";" // live prices
+        $js_prices .= "var vo=[];"
+            . "var clslp=" . json_encode($live_prices) . ";" // live prices
             . "var clsvp=" . json_encode($virtual_prices) . ";" // virtual prices
             . "";
         $js_set_prices .= 'var latefee="";';
@@ -2032,8 +2035,8 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
                 . "sl.classList.remove('hidden');"
             . "}"
             . ""; 
-        // FIXME: Add display for fee
     } else {
+        $js_prices .= "var vo=[];";
         // Single pricing
         // FIXME: Add display for fee
     }
@@ -2050,6 +2053,7 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
         . "var music=0;"
         . "var lS=0;" // Live search increment counter
         . "var lSD=null;" // Live search last data results
+        . "var cur_cid=" . $selected_class['id'] . ";" // Current class id
         . $js_prices
         . "function sectionSelected(){"
             . "var s=C.gE('f-section').value;"
@@ -2134,7 +2138,22 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
             . "}"
         . "};"
         . "function classSelected(sid){"
-            . "var c=C.gE('f-section-'+sid+'-class').value;"
+            . "var c=C.gE('f-section-'+sid+'-class').value;";
+    if( ($festival['flags']&0x12) == 0x02 ) {   // Virtual or Plus enabled for festival
+        $js .= "var p=C.gE('f-participation').value;"
+            // Check if switching from virtual only class to live or virtual class, reset the participation value
+            . "if(cur_cid!=c&&vo[cur_cid]!=null&&vo[c]==null){"
+                . "C.gE('f-participation').value=-1;"
+                . "p=-1;"
+                . "video=0;"
+                . "music=0;"
+            . "}"
+            . "if(p==1){ "
+                . "video = 1;"
+                . "music = 1;"
+            . "}";
+    } 
+        $js .= "cur_cid=c;"
             . "if(classes[c].s!=null && classes[c].s!='') {"
                 . "C.rC(C.gE('f-class_synopsis').parentNode,'hidden');"
                 . "C.gE('f-class_synopsis').innerHTML=classes[c].s;"
@@ -2341,19 +2360,19 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
                         . "}else{"
                             . "C.rC(C.gE('f-video_url'+i).parentNode,'required');"
                         . "}"
-                        . "if(video==1&&(classes[c]==null||(classes[c].f&0x020000)==0)){"
+                        . "if((video==1||vo[c]!=null)&&(classes[c]==null||(classes[c].f&0x020000)==0)){"
                             . "C.rC(C.gE('f-video_url'+i).parentNode,'hidden');"
                         . "}else{"
                             . "C.aC(C.gE('f-video_url'+i).parentNode,'hidden');"
                         . "}"
-                        . "if((music==1&&(classes[c].f&0x100000)==0x100000)"
+                        . "if(((music==1||vo[c]!=null)&&(classes[c].f&0x100000)==0x100000)"
                             . "||(music==0&&(classes[c].tf&0x400000)==0x400000)"
                             . "){"
                             . "C.aC(C.gE('f-music_orgfilename'+i).parentNode,'required');"
                         . "}else{"
                             . "C.rC(C.gE('f-music_orgfilename'+i).parentNode,'required');"
                         . "}"
-                        . "if((music==1&&(classes[c]==null||(classes[c].f&0x200000)==0))"
+                        . "if(((music==1||vo[c]!=null)&&(classes[c]==null||(classes[c].f&0x200000)==0))"
                             . "||(music==0&&(classes[c].tf&0xC00000)>0)"
                             . "){"
                             . "C.rC(C.gE('f-music_orgfilename'+i).parentNode,'hidden');"
