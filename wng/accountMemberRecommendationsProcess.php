@@ -132,7 +132,7 @@ function ciniki_musicfestivals_wng_accountMemberRecommendationsProcess(&$ciniki,
 
         if( $recommendation['status'] == 35 ) {
             $recommendations[$rid]['status_text'] .= ' - ' . $recommendation['date_invited'];
-        } elseif( $recommendation['status'] == 50 ) {
+        } elseif( $recommendation['status'] == 50 && $recommendation['reg_status_text'] != '' ) {
             $recommendations[$rid]['status_text'] .= ' - ' . $recommendation['reg_status_text'];
         } 
 

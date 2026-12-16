@@ -22,15 +22,22 @@ function ciniki_musicfestivals_wng_loadCurrentFestivals(&$ciniki, $tnid, &$reque
     // Get the current festival
     //
     $strsql = "SELECT id, "
-        . "name, "
         . "permalink, "
+        . "name, "
+        . "start_date, "
+        . "end_date, "
+        . "DATE_FORMAT(end_date, '%Y') AS year, "
+        . "status, "
         . "flags, "
         . "earlybird_date, "
         . "live_date, "
         . "virtual_date, "
         . "titles_end_dt, "
         . "accompanist_end_dt, "
-        . "upload_end_dt "
+        . "upload_end_dt, "
+        . "document_logo_id, "
+        . "document_header_msg, "
+        . "document_footer_msg "
         . "FROM ciniki_musicfestivals "
         . "WHERE tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
         . "AND status = 30 "        // Current
@@ -41,6 +48,7 @@ function ciniki_musicfestivals_wng_loadCurrentFestivals(&$ciniki, $tnid, &$reque
         array('container'=>'festivals', 'fname'=>'id', 
             'fields'=>array('id', 'name', 'permalink', 'flags', 
                 'earlybird_date', 'live_date', 'virtual_date', 'titles_end_dt', 'accompanist_end_dt', 'upload_end_dt',
+                'document_logo_id', 'document_header_msg', 'document_footer_msg',
                 ),
             ),
         ));

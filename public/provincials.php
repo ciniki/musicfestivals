@@ -416,9 +416,9 @@ function ciniki_musicfestivals_provincials($ciniki) {
         $rsp['num_accepted'] = 0;
         $rsp['num_instructionssent'] = 0;
         foreach($rsp['entries'] as $eid => $entry) {
-            if( $entry['position'] > 100 && $entry['position'] < 600 ) {
-                $rsp['entries'][$eid]['status_text'] .= ' - Alternate';
-            }
+//            if( $entry['position'] > 100 && $entry['position'] < 600 ) {
+//                $rsp['entries'][$eid]['status_text'] .= ' - Alternate';
+//            }
             if( $entry['status'] == 30 && $entry['position'] < 100 ) {
                 $rsp['num_approved']++;
             } elseif( $entry['status'] == 40 && $entry['position'] < 100 ) {
@@ -429,7 +429,7 @@ function ciniki_musicfestivals_provincials($ciniki) {
             if( isset($args['output']) && in_array($args['output'], ['excel', 'pdf']) ) {
                 if( $entry['status'] == 35 ) {
                     $rsp['entries'][$eid]['status_text'] .= ' - ' . $entry['date_invited'];
-                } elseif( $entry['status'] == 50 ) {
+                } elseif( $entry['status'] == 50 && $entry['reg_status_text'] != '' ) {
                     $rsp['entries'][$eid]['status_text'] .= ' - ' . $entry['reg_status_text'];
                 }
             }

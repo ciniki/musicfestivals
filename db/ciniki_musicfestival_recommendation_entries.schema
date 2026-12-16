@@ -17,7 +17,8 @@
 #                               35 - Invited
 #                               40 - Accepted
 #                               45 - Instructions Sent
-#                               50 - Registered 
+#                               50 - Registered
+#                               60 - Paid **future**
 #                               70 - Turned Down 
 #                               80 - Already Recommended
 #                               85 - Ineligible
