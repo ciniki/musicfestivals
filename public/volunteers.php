@@ -51,6 +51,7 @@ function ciniki_musicfestivals_volunteers($ciniki) {
         'declined'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Declined'),
         'resourcecategory'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Resource Category'),
         'resourcecategories'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Resource Categories'),
+        'stats'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Statistics'),
         'output'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Output'),
         ));
     if( $rc['stat'] != 'ok' ) {
@@ -138,6 +139,16 @@ function ciniki_musicfestivals_volunteers($ciniki) {
         }
     }
 
+    if( isset($args['stats']) && $args['stats'] == 'yes' ) {
+        
+        $rsp['stats_overview'] = [
+            'active_volunteers' => ['label' => 'Active Volunteers', 'value'=>0],
+            'approved_volunteers' => ['label' => 'Approved Volunteers', 'value'=>0],
+            'total_hours' => ['label' => 'Total Hours', 'value'=>'', 'minutes'=>0],
+            'total_shifts' => ['label' => 'Total Shifts', 'value'=>0],
+            ];
+    }
+
     //
     // Prepare filters
     //
@@ -197,7 +208,9 @@ function ciniki_musicfestivals_volunteers($ciniki) {
     //
     // Load volunteers
     //
-    if( isset($args['volunteers']) && $args['volunteers'] == 'yes' ) {
+    if( (isset($args['volunteers']) && $args['volunteers'] == 'yes') 
+        || (isset($args['stats']) && $args['stats'] == 'yes') 
+        ) {
         //
         // Get the list of volunteers
         //
@@ -391,9 +404,11 @@ function ciniki_musicfestivals_volunteers($ciniki) {
         //
         // Calculate hours
         //
+        $rsp['volunteer_num_shifts'] = 0;
         $rsp['volunteer_total_minutes'] = 0;
         $rsp['volunteer_total_hours_text'] = '';
         foreach($rsp['volunteers'] as $vid => $volunteer) {
+            $rsp['volunteers'][$vid]['num_shifts'] = 0;
             $rsp['volunteers'][$vid]['total_minutes'] = 0;
             $rsp['volunteers'][$vid]['total_hours_text'] = '';
             if( isset($volunteer['shifts']) ) {
@@ -404,6 +419,8 @@ function ciniki_musicfestivals_volunteers($ciniki) {
                     } else {
                         $seconds += $shift['end_seconds'] - $shift['start_seconds'];
                     }
+                    $rsp['volunteer_num_shifts']++;
+                    $rsp['volunteers'][$vid]['num_shifts']++;
                 }
                 $rsp['volunteers'][$vid]['total_minutes'] = floor($seconds/60);
                 $rsp['volunteer_total_minutes'] += floor($seconds/60);
@@ -455,6 +472,21 @@ function ciniki_musicfestivals_volunteers($ciniki) {
             }
             $rsp['volunteer_shifts'] = isset($rc['volunteer']['shifts']) ? array_values($rc['volunteer']['shifts']) : [];
             $rsp['volunteer_details'] = $rc['volunteer']['details'];
+        }
+
+        if( isset($args['stats']) && $args['stats'] == 'yes' ) {
+            $rsp['stats_volunteers'] = [];
+            foreach($rsp['volunteers'] as $vid => $volunteer) {
+                if( $volunteer['status'] == 30 ) {
+                    $rsp['stats_overview']['approved_volunteers']['value']++;
+                }
+                if( $volunteer['status'] > 10 && $volunteer['num_shifts'] > 0 ) {
+                    $rsp['stats_volunteers'][] = $volunteer;
+                    $rsp['stats_overview']['active_volunteers']['value']++;
+                    $rsp['stats_overview']['total_hours']['minutes'] += $volunteer['total_minutes'];
+                    $rsp['stats_overview']['total_shifts']['value'] += $volunteer['num_shifts'];
+                }
+            }
         }
     }
 
@@ -1078,6 +1110,31 @@ function ciniki_musicfestivals_volunteers($ciniki) {
         }
         $rsp['resourcecategories'] = isset($rc['categories']) ? $rc['categories'] : array();
         array_unshift($rsp['resourcecategories'], array('label'=>'All', 'value'=>'All'));
+    }
+
+    //
+    // Do any final formatting on stats
+    //
+    if( isset($args['stats']) && $args['stats'] == 'yes' ) {
+        if( $rsp['stats_overview']['active_volunteers']['value'] == 0 ) {
+            $rsp['stats_overview']['active_volunteers']['value'] = '';
+        }
+        if( $rsp['stats_overview']['approved_volunteers']['value'] == 0 ) {
+            $rsp['stats_overview']['approved_volunteers']['value'] = '';
+        }
+        if( $rsp['stats_overview']['total_hours']['minutes'] > 0 ) {
+            if( ($rsp['stats_overview']['total_hours']['minutes']%60) > 0 ) {
+                $rsp['stats_overview']['total_hours']['value'] = round($rsp['stats_overview']['total_hours']['minutes']/60, 2);
+            } else {
+                $rsp['stats_overview']['total_hours']['value'] = floor($rsp['stats_overview']['total_hours']['minutes']/60);
+            }
+        } else {
+            $rsp['stats_overview']['total_hours']['value'] = '';
+        }
+        if( $rsp['stats_overview']['total_shifts']['value'] == 0 ) {
+            $rsp['stats_overview']['total_shifts']['value'] = '';
+        }
+        $rsp['stats_overview'] = array_values($rsp['stats_overview']);
     }
 
     return $rsp;
