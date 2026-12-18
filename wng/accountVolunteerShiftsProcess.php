@@ -37,6 +37,7 @@ function ciniki_musicfestivals_wng_accountVolunteerShiftsProcess(&$ciniki, $tnid
     $festival = $rc['festival'];
     */
     $festivals = $args['festivals'];
+    $festival_ids[] = 0;
     foreach($festivals as $festival) {
         if( !isset($festival['volunteer']['status']) || $festival['volunteer']['status'] != 30 ) {
             continue;

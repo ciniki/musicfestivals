@@ -18973,7 +18973,7 @@ function ciniki_musicfestivals_main() {
                     'fn':'M.ciniki_musicfestivals_main.recommendation.reviewed();',
                     },
                 'email':{
-                    'label':'Resend Email',
+                    'label':'Resend Reviewed Email',
                     'visible':function() { return M.ciniki_musicfestivals_main.recommendation.data.status == 50 ? 'yes' : 'no'; },
                     'fn':'M.ciniki_musicfestivals_main.recommendation.resendEmail();',
                     },

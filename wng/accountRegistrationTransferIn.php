@@ -166,7 +166,7 @@ function ciniki_musicfestivals_wng_accountRegistrationTransferIn(&$ciniki, $tnid
                         'competitor_id' => $_POST['f-competitor_id'],
                         'display' => 'transferin',
                         ]); 
-                    if( $rc['stat'] == 'ok' ) {
+                    if( $rc['stat'] == 'ok' && isset($rc['id']) ) {
                         $registration["competitor{$i}_id"] = $rc['id'];
                         foreach($_POST as $k => $v) {   
                             if( strncmp($k, 'f-', 2) == 0 || $k == 'submit' ) {
