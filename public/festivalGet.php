@@ -5185,423 +5185,13 @@ function ciniki_musicfestivals_festivalGet($ciniki) {
             $festival['num_registrations'] = $rc['registrations'];
         } */
         if( isset($args['statistics']) && $args['statistics'] == 'overview' ) {
-            $festival['statistics'] = array(
-                'num_registrations' => array('label' => 'Total Registrations', 'value' => ''),
-                );
-
-            $strsql = "SELECT participation, COUNT(*) AS num "
-                . "FROM ciniki_musicfestival_registrations AS registrations "
-                . "INNER JOIN ciniki_sapos_invoice_items AS items ON ("
-                    . "registrations.invoice_id = items.invoice_id "
-                    . "AND registrations.id = items.object_id "
-                    . "AND items.object = 'ciniki.musicfestivals.registration' "
-                    . "AND items.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "INNER JOIN ciniki_sapos_invoices AS invoices ON ("
-                    . "items.invoice_id = invoices.id "
-                    . "AND invoices.invoice_type = 10 "
-                    . "AND invoices.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                . "GROUP BY participation "
-                . "ORDER BY participation "
-                . "";
-            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbCount');
-            $rc = ciniki_core_dbCount($ciniki, $strsql, 'ciniki.musicfestivals', 'num');
+            ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'statsOverviewLoad');
+            $rc = ciniki_musicfestivals_statsOverviewLoad($ciniki, $args['tnid'], $festival);
             if( $rc['stat'] != 'ok' ) {
-                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.767', 'msg'=>'Unable to load get the number of items', 'err'=>$rc['err']));
+                return $rc;
             }
-
-            $total_reg = 0;
-            if( ($festival['flags']&0x02) == 0x02 ) {
-                $festival['statistics']['live_registrations'] = array('label'=>'Live Registrations', 'value'=>'');
-                $festival['statistics']['virtual_registrations'] = array('label'=>'Virtual Registrations', 'value'=>'');
-                foreach($rc['num'] as $p => $v) {
-                    $total_reg += $v;
-                    if( $p == 0 ) {
-                        $festival['statistics']['live_registrations']['value'] = $v;
-                    } elseif( $p == 1 ) {
-                        $festival['statistics']['virtual_registrations']['value'] = $v;
-                    }
-                }
-            }
-            elseif( ($festival['flags']&0x10) == 0x10 ) {
-                $festival['statistics']['reg_registrations'] = array('label'=>'Regular Registrations', 'value'=>'');
-                $festival['statistics']['plus_registrations'] = array('label'=>'Plus Registrations', 'value'=>'');
-                foreach($rc['num'] as $p => $v) {
-                    $total_reg += $v;
-                    if( $p == 0 ) {
-                        $festival['statistics']['reg_registrations']['value'] = $v;
-                    } elseif( $p == 2 ) {
-                        $festival['statistics']['plus_registrations']['value'] = $v;
-                    }
-                }
-            } else {
-                foreach($rc['num'] as $p => $v) {
-                    $total_reg += $v;
-                }
-            }
-            $festival['statistics']['num_registrations']['value'] = $total_reg;
-
-            //
-            // Get the number of teachers
-            //
-            $strsql = "SELECT COUNT(DISTINCT teacher_customer_id) AS num "
-                . "FROM ciniki_musicfestival_registrations AS registrations "
-                . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                . "AND teacher_customer_id > 0 "
-                . "";
-            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbSingleCount');
-            $rc = ciniki_core_dbSingleCount($ciniki, $strsql, 'ciniki.musicfestivals', 'num');
-            if( $rc['stat'] != 'ok' ) {
-                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.778', 'msg'=>'Unable to load get the number of items', 'err'=>$rc['err']));
-            }
-            $festival['statistics']['num_teachers'] = array('label'=>'Number of Teachers', 'value'=>$rc['num']);
-
-            //
-            // Get the number of accompanists
-            //
-            $strsql = "SELECT COUNT(DISTINCT accompanist_customer_id) AS num "
-                . "FROM ciniki_musicfestival_registrations AS registrations "
-                . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                . "AND accompanist_customer_id > 0 "
-                . "";
-            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbSingleCount');
-            $rc = ciniki_core_dbSingleCount($ciniki, $strsql, 'ciniki.musicfestivals', 'num');
-            if( $rc['stat'] != 'ok' ) {
-                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1173', 'msg'=>'Unable to load get the number of items', 'err'=>$rc['err']));
-            }
-            $festival['statistics']['num_accompanists'] = array('label'=>'Number of Accompanists', 'value'=>$rc['num']);
-
-            //
-            // Get the number of individual competitors
-            //
-            $total_competitors = 0;
-            $strsql = "SELECT COUNT(DISTINCT competitors.id) AS num "
-                . "FROM ciniki_musicfestival_registrations AS registrations "
-                . "INNER JOIN ciniki_musicfestival_competitors AS competitors ON ("
-                    . "(registrations.competitor1_id = competitors.id "
-                    . "OR registrations.competitor2_id = competitors.id "
-                    . "OR registrations.competitor3_id = competitors.id "
-                    . "OR registrations.competitor4_id = competitors.id "
-                    . "OR registrations.competitor5_id = competitors.id "
-                    . ") "
-                    . "AND competitors.ctype = 10 "
-                    . "AND competitors.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                . "";
-            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbSingleCount');
-            $rc = ciniki_core_dbSingleCount($ciniki, $strsql, 'ciniki.musicfestivals', 'num');
-            if( $rc['stat'] != 'ok' ) {
-                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1174', 'msg'=>'Unable to load get the number of items', 'err'=>$rc['err']));
-            }
-            $festival['statistics']['num_individuals'] = array('label'=>'Number of Individuals', 'value'=>$rc['num']);
-            $total_competitors += $rc['num'];
-
-            //
-            // Get the number of group competitors
-            //
-            $strsql = "SELECT COUNT(DISTINCT competitors.id) AS num "
-                . "FROM ciniki_musicfestival_registrations AS registrations "
-                . "INNER JOIN ciniki_musicfestival_competitors AS competitors ON ("
-                    . "(registrations.competitor1_id = competitors.id "
-                    . "OR registrations.competitor2_id = competitors.id "
-                    . "OR registrations.competitor3_id = competitors.id "
-                    . "OR registrations.competitor4_id = competitors.id "
-                    . "OR registrations.competitor5_id = competitors.id "
-                    . ") "
-                    . "AND competitors.ctype = 50 "
-                    . "AND competitors.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                . "";
-            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbSingleCount');
-            $rc = ciniki_core_dbSingleCount($ciniki, $strsql, 'ciniki.musicfestivals', 'num');
-            if( $rc['stat'] != 'ok' ) {
-                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1175', 'msg'=>'Unable to load get the number of items', 'err'=>$rc['err']));
-            }
-            $festival['statistics']['num_groups'] = array('label'=>'Number of Groups', 'value'=>$rc['num']);
-
-            //
-            // Get the number of group competitors
-            //
-            $strsql = "SELECT SUM(competitors.num_people) AS num "
-                . "FROM ciniki_musicfestival_registrations AS registrations "
-                . "INNER JOIN ciniki_musicfestival_competitors AS competitors ON ("
-                    . "(registrations.competitor1_id = competitors.id "
-                    . "OR registrations.competitor2_id = competitors.id "
-                    . "OR registrations.competitor3_id = competitors.id "
-                    . "OR registrations.competitor4_id = competitors.id "
-                    . "OR registrations.competitor5_id = competitors.id "
-                    . ") "
-                    . "AND competitors.ctype = 50 "
-                    . "AND competitors.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                . "";
-            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbSingleCount');
-            $rc = ciniki_core_dbSingleCount($ciniki, $strsql, 'ciniki.musicfestivals', 'num');
-            if( $rc['stat'] != 'ok' ) {
-                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1176', 'msg'=>'Unable to load get the number of items', 'err'=>$rc['err']));
-            }
-            $festival['statistics']['num_group_competitors'] = array('label'=>'Number of Group Competitors', 'value'=>$rc['num']);
-            $total_competitors += $rc['num'];
-
-            //
-            // Total Competitors
-            //
-            $festival['statistics']['num_competitors'] = array('label'=>'Total Number of Competitors', 'value'=>$total_competitors);
-
-            //
-            // Get the number of titles
-            //
-            $strsql = "SELECT COUNT(IF(fulltitle1 <> '', fulltitle1, null)) "
-                . "+ COUNT(IF(fulltitle2 <> '', fulltitle2, null)) "
-                . "+ COUNT(IF(fulltitle3 <> '', fulltitle3, null)) "
-                . "+ COUNT(IF(fulltitle4 <> '', fulltitle4, null)) "
-                . "+ COUNT(IF(fulltitle5 <> '', fulltitle5, null)) "
-                . "+ COUNT(IF(fulltitle6 <> '', fulltitle6, null)) "
-                . "+ COUNT(IF(fulltitle7 <> '', fulltitle7, null)) "
-                . "+ COUNT(IF(fulltitle8 <> '', fulltitle8, null)) "
-                . "AS num "
-                . "FROM ciniki_musicfestival_registrations AS registrations "
-                . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                . "";
-            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbSingleCount');
-            $rc = ciniki_core_dbSingleCount($ciniki, $strsql, 'ciniki.musicfestivals', 'num');
-            if( $rc['stat'] != 'ok' ) {
-                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.768', 'msg'=>'Unable to load get the number of items', 'err'=>$rc['err']));
-            }
-            $festival['statistics']['num_titles'] = array('label'=>'Number of Titles', 'value'=>$rc['num']);
-
-            //
-            // Get the amount of paid registration fees
-            //
-            $strsql = "SELECT registrations.participation, "
-                . "SUM(items.total_amount) AS total_fees "
-                . "FROM ciniki_musicfestival_registrations AS registrations "
-                . "INNER JOIN ciniki_sapos_invoice_items AS items ON ("
-                    . "registrations.invoice_id = items.invoice_id "
-                    . "AND registrations.id = items.object_id "
-                    . "AND items.object = 'ciniki.musicfestivals.registration' "
-                    . "AND items.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "INNER JOIN ciniki_sapos_invoices AS invoices ON ("
-                    . "items.invoice_id = invoices.id "
-                    . "AND invoices.invoice_type = 10 "
-                    . "AND invoices.status = 50 "
-                    . "AND invoices.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                . "GROUP BY participation "
-                . "ORDER BY participation "
-                . "";
-            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryArrayTree');
-            $rc = ciniki_core_dbHashQueryArrayTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
-                array('container'=>'fees', 'fname'=>'participation', 
-                    'fields'=>array('participation', 'total_fees'),
-                    'maps'=>array('participation'=>$maps['registration']['participation']),
-                    ),
-                ));
-            if( $rc['stat'] != 'ok' ) {
-                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1425', 'msg'=>'Unable to load fees', 'err'=>$rc['err']));
-            }
-            if( isset($rc['fees']) ) {
-                foreach($rc['fees'] as $row) {
-                    $festival['statistics'][$row['participation'] . '_paid_fees'] = array(
-                        'label'=>'Paid ' . $row['participation'] . ' Fees', 
-                        'value'=>'$' . number_format($row['total_fees'], 2),
-                        );
-                }
-            }
-
-            //
-            // Get the amount of pending registration fees
-            //
-            $strsql = "SELECT registrations.participation, "
-                . "SUM(items.total_amount) AS total_fees "
-                . "FROM ciniki_musicfestival_registrations AS registrations "
-                . "INNER JOIN ciniki_sapos_invoice_items AS items ON ("
-                    . "registrations.invoice_id = items.invoice_id "
-                    . "AND registrations.id = items.object_id "
-                    . "AND items.object = 'ciniki.musicfestivals.registration' "
-                    . "AND items.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "INNER JOIN ciniki_sapos_invoices AS invoices ON ("
-                    . "items.invoice_id = invoices.id "
-                    . "AND invoices.invoice_type = 10 "
-                    . "AND invoices.status > 30 "
-                    . "AND invoices.status < 50 "
-                    . "AND invoices.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                . "GROUP BY participation "
-                . "ORDER BY participation "
-                . "";
-            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryArrayTree');
-            $rc = ciniki_core_dbHashQueryArrayTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
-                array('container'=>'fees', 'fname'=>'participation', 
-                    'fields'=>array('participation', 'total_fees'),
-                    'maps'=>array('participation'=>$maps['registration']['participation']),
-                    ),
-                ));
-            if( $rc['stat'] != 'ok' ) {
-                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1081', 'msg'=>'Unable to load fees', 'err'=>$rc['err']));
-            }
-            if( isset($rc['fees']) ) {
-                foreach($rc['fees'] as $row) {
-                    $festival['statistics'][$row['participation'] . '_pending_fees'] = array(
-                        'label'=>'Pending ' . $row['participation'] . ' Fees', 
-                        'value'=>'$' . number_format($row['total_fees'], 2),
-                        );
-                }
-            }
-
-            //
-            // Get the placements
-            //
-            if( isset($festival['comments-placement-options']) && $festival['comments-placement-options'] != '' ) {
-                $placements = explode(',', $festival['comments-placement-options']);
-                foreach($placements as $pid => $placement) {
-                    $placement = trim($placement);
-                    $festival['stats_placements'][$placement] = array(
-                        'label' => $placement,
-                        'value' => 0,
-                        );
-                }
-
-                //
-                // Get the list of registrations
-                //
-                $strsql = "SELECT registrations.id, "
-                    . "registrations.participation, "
-                    . "registrations.timeslot_id, "
-                    . "registrations.placement, "
-                    . "registrations.finals_timeslot_id, "
-                    . "registrations.finals_placement "
-                    . "FROM ciniki_musicfestival_registrations AS registrations "
-                    . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                    . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . "";
-                ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryArrayTree');
-                $rc = ciniki_core_dbHashQueryArrayTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
-                    array('container'=>'registrations', 'fname'=>'id', 
-                        'fields'=>array('id', 'participation', 'timeslot_id', 'placement', 'finals_timeslot_id', 'finals_placement'),
-                        ),
-                    ));
-                if( $rc['stat'] != 'ok' ) {
-                    return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.771', 'msg'=>'Unable to load registrations', 'err'=>$rc['err']));
-                }
-                $registrations = isset($rc['registrations']) ? $rc['registrations'] : array();
-
-                foreach($registrations as $reg) {
-                    if( $reg['finals_placement'] != '' ) {
-                        if( !isset($festival['stats_placements'][$reg['finals_placement']]) ) {
-                            $festival['stats_placements'][$reg['finals_placement']] = array(
-                                'label' => $reg['finals_placement'],
-                                'value' => 0,
-                                );
-                        }
-                        $festival['stats_placements'][$reg['finals_placement']]['value'] += 1;
-                    } elseif( $reg['placement'] != '' ) {
-                        if( !isset($festival['stats_placements'][$reg['placement']]) ) {
-                            $festival['stats_placements'][$reg['placement']] = array(
-                                'label' => $reg['placement'],
-                                'value' => 0,
-                                );
-                        }
-                        $festival['stats_placements'][$reg['placement']]['value'] += 1;
-                    }
-                }
-            }
-            //
-            // Get the syllabus sections, number of registrations and fees for each section
-            //
-            $strsql = "SELECT sections.id, "
-                . "sections.name, "
-                . "IFNULL(registrations.participation, 0) AS _p, "
-                . "COUNT(registrations.id) AS num_reg, "
-                . "IFNULL(SUM(items.total_amount), 0) AS fees "
-                . "FROM ciniki_musicfestival_sections AS sections "
-                . "INNER JOIN ciniki_musicfestival_categories AS categories ON ("
-                    . "sections.id = categories.section_id "
-                    . "AND categories.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "INNER JOIN ciniki_musicfestival_classes AS classes ON ("
-                    . "categories.id = classes.category_id "
-                    . "AND classes.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "INNER JOIN ciniki_musicfestival_registrations AS registrations ON ("
-                    . "classes.id = registrations.class_id "
-                    . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "INNER JOIN ciniki_sapos_invoice_items AS items ON ("
-                    . "registrations.invoice_id = items.invoice_id "
-                    . "AND registrations.id = items.object_id "
-                    . "AND items.object = 'ciniki.musicfestivals.registration' "
-                    . "AND items.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") "
-                . "INNER JOIN ciniki_sapos_invoices AS invoices ON ("
-                    . "items.invoice_id = invoices.id "
-                    . "AND invoices.invoice_type = 10 "
-                    . "AND invoices.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                    . ") " 
-                . "WHERE sections.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
-                . "AND sections.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
-                . "GROUP BY sections.id, _p "
-                . "ORDER BY sections.name, _p "
-                . "";
-            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryArrayTree');
-            $rc = ciniki_core_dbHashQueryArrayTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
-                array('container'=>'sections', 'fname'=>'id', 'fields'=>array('id', 'name')),
-                array('container'=>'registrations', 'fname'=>'_p', 'fields'=>array('participation'=>'_p', 'num_reg', 'fees')),
-                ));
-            if( $rc['stat'] != 'ok' ) {
-                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1178', 'msg'=>'Unable to load sections', 'err'=>$rc['err']));
-            }
-            $festival['stats_sections'] = isset($rc['sections']) ? $rc['sections'] : array();
-            foreach($festival['stats_sections'] as $sid => $section) {
-                foreach(['live', 'virtual', 'plus', 'total'] as $t) {
-                    $festival['stats_sections'][$sid]["{$t}_reg"] = 0;
-                    $festival['stats_sections'][$sid]["{$t}_fees"] = 0;
-                }
-                if( isset($section['registrations']) ) {
-                    foreach($section['registrations'] as $regtype) {
-                        if( $regtype['participation'] == 0 ) {
-                            $festival['stats_sections'][$sid]['live_reg'] += $regtype['num_reg'];
-                            $festival['stats_sections'][$sid]['live_fees'] += $regtype['fees'];
-                        } elseif( $regtype['participation'] == 1 ) {
-                            $festival['stats_sections'][$sid]['virtual_reg'] += $regtype['num_reg'];
-                            $festival['stats_sections'][$sid]['virtual_fees'] += $regtype['fees'];
-                        } elseif( $regtype['participation'] == 2 ) {
-                            $festival['stats_sections'][$sid]['plus_reg'] += $regtype['num_reg'];
-                            $festival['stats_sections'][$sid]['plus_fees'] += $regtype['fees'];
-                        }
-                        $festival['stats_sections'][$sid]['total_reg'] += $regtype['num_reg'];
-                        $festival['stats_sections'][$sid]['total_fees'] += $regtype['fees'];
-                    }
-                }
-                foreach(['live', 'virtual', 'plus', 'total'] as $t) {
-                    if( $festival['stats_sections'][$sid]["{$t}_reg"] == 0 ) {
-                        $festival['stats_sections'][$sid]["{$t}_reg"] = '';
-                    }
-                    if( $festival['stats_sections'][$sid]["{$t}_fees"] > 0 ) {
-                        $festival['stats_sections'][$sid]["{$t}_fees"] = '$' . number_format($festival['stats_sections'][$sid]["{$t}_fees"], 2);
-                    } else {
-                        $festival['stats_sections'][$sid]["{$t}_fees"] = '';
-                    }
-                }
-            }
+            $festival['statistics'] = $rc['statistics'];
+            $festival['stats_sections'] = $rc['sections'];
         }
         elseif( isset($args['statistics']) && $args['statistics'] == 'syllabus' ) {
             $strsql = "SELECT sections.id, "
@@ -5609,11 +5199,11 @@ function ciniki_musicfestivals_festivalGet($ciniki) {
                 . "IFNULL(registrations.status, 0) AS status, "
                 . "IFNULL(COUNT(registrations.id), 0) AS num_reg "
                 . "FROM ciniki_musicfestival_sections AS sections "
-                . "LEFT JOIN ciniki_musicfestival_categories AS categories ON ("
+                . "LEFT JOIN ciniki_musicfestival_categories AS categories USE INDEX (festival_id_2) ON ("
                     . "sections.id = categories.section_id "
                     . "AND categories.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
                     . ") "
-                . "LEFT JOIN ciniki_musicfestival_classes AS classes ON ("
+                . "LEFT JOIN ciniki_musicfestival_classes AS classes USE INDEX (festival_id_3) ON ("
                     . "categories.id = classes.category_id "
                     . "AND classes.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
                     . ") "
@@ -5635,8 +5225,8 @@ function ciniki_musicfestivals_festivalGet($ciniki) {
                 return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1667', 'msg'=>'Unable to load sections', 'err'=>$rc['err']));
             }
             $festival['stats_syllabus'] = isset($rc['sections']) ? $rc['sections'] : array();
-            $festival['stats_syllabus_headerValues'] = ['Section', 'Draft', 'Submitted', 'Registered'];
-            $festival['stats_syllabus_cellClasses'] = ['', 'alignright', 'alignright', 'alignright'];
+            $festival['stats_syllabus_headerValues'] = ['Section', 'Draft', 'Transfer', 'Submitted', 'Registered'];
+            $festival['stats_syllabus_cellClasses'] = ['', 'alignright', 'alignright', 'alignright', 'alignright',];
             $festival['stats_syllabus_dataMaps'] = ['name', 'status_5_num_reg', 'status_6_num_reg', 'status_7_num_reg', 'status_10_num_reg'];
             $festival['stats_syllabus_totals'] = ['name'=>'Totals', 'status_5_num_reg'=>0, 'status_6_num_reg'=>0, 'status_7_num_reg'=>0, 'status_10_num_reg'=>0];
             for($i = 31; $i <= 38; $i++) {
@@ -5702,9 +5292,77 @@ function ciniki_musicfestivals_festivalGet($ciniki) {
         }
         elseif( isset($args['statistics']) && $args['statistics'] == 'cities' ) {
             //
+            // Get the competitor_ids
+            //
+            $strsql = "SELECT registrations.id, "
+                . "registrations.competitor1_id, "
+                . "registrations.competitor2_id, "
+                . "registrations.competitor3_id, "
+                . "registrations.competitor4_id, "
+                . "registrations.competitor5_id "
+                . "FROM ciniki_musicfestival_registrations AS registrations "
+                . "WHERE registrations.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
+                . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
+                . "AND registrations.status > 7 "
+                . "";
+            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryIDTree');
+            $rc = ciniki_core_dbHashQueryIDTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
+                array('container'=>'registrations', 'fname'=>'id', 
+                    'fields'=>array('id', 'competitor1_id', 'competitor2_id', 'competitor3_id', 'competitor4_id', 'competitor5_id'),
+                    ),
+                ));
+            if( $rc['stat'] != 'ok' ) {
+                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.767', 'msg'=>'Unable to load registrations', 'err'=>$rc['err']));
+            }
+            $registrations = isset($rc['registrations']) ? $rc['registrations'] : array();
+            $competitor_ids = [];
+            foreach($registrations as $reg) {
+                for($i = 1; $i <= 5; $i++) {
+                    if( $reg["competitor{$i}_id"] > 0 ) {
+                        if( isset($competitor_ids[$reg["competitor{$i}_id"]]) ) {
+                            $competitor_ids[$reg["competitor{$i}_id"]]++;
+                        } else {    
+                            $competitor_ids[$reg["competitor{$i}_id"]] = 1;
+                        }
+                    }
+                }
+            }
+
+            //
             // Get the number of city, province stats
             //
-            $strsql = "SELECT CONCAT_WS(', ', city, province) AS cityprov, COUNT(DISTINCT competitors.id) AS num_competitors, "
+            $strsql = "SELECT competitors.id, "
+                . "CONCAT_WS(', ', city, province) AS cityprov "
+                . "FROM ciniki_musicfestival_competitors AS competitors "
+                . "WHERE competitors.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
+                . "AND competitors.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
+                . "ORDER BY cityprov, competitors.id "
+                . "";
+            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryIDTree');
+            $rc = ciniki_core_dbHashQueryIDTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
+                array('container'=>'cityprovincestats', 'fname'=>'cityprov', 'fields'=>array('label'=>'cityprov')),
+                array('container'=>'competitors', 'fname'=>'id', 'fields'=>array('id')),
+                ));
+            if( $rc['stat'] != 'ok' ) {
+                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.769', 'msg'=>'Unable to load cityprovincestats', 'err'=>$rc['err']));
+            } 
+            $cities = isset($rc['cityprovincestats']) ? $rc['cityprovincestats'] : array();
+            foreach($cities as $cid => $city) {
+                $cities[$cid]['num_competitors'] = 0;
+                $cities[$cid]['num_registrations'] = 0;
+                foreach($city['competitors'] as $comp) {
+                    if( isset($competitor_ids[$comp['id']]) ) {
+                        $cities[$cid]['num_competitors']++;
+                        $cities[$cid]['num_registrations'] += $competitor_ids[$comp['id']];
+                    }
+                }
+                unset($cities[$cid]['competitors']);
+                if( $cities[$cid]['num_competitors'] == 0 ) {
+                    unset($cities[$cid]);
+                }
+            }
+            $festival['stats_cities'] = array_values($cities);
+/*            $strsql = "SELECT CONCAT_WS(', ', city, province) AS cityprov, COUNT(DISTINCT competitors.id) AS num_competitors, "
                 . "COUNT(DISTINCT registrations.id) AS num_registrations "
                 . "FROM ciniki_musicfestival_competitors AS competitors "
                 . "INNER JOIN ciniki_musicfestival_registrations AS registrations ON ("
@@ -5717,6 +5375,7 @@ function ciniki_musicfestivals_festivalGet($ciniki) {
                         . "OR competitors.id = registrations.competitor5_id "
                         . ") "
                         . "AND registrations.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
+                        . "AND registrations.status > 7 "
                     . ") "
                 . "WHERE competitors.festival_id = '" . ciniki_core_dbQuote($ciniki, $args['festival_id']) . "' "
                 . "AND competitors.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
@@ -5731,9 +5390,10 @@ function ciniki_musicfestivals_festivalGet($ciniki) {
                 ));
             if( $rc['stat'] != 'ok' ) {
                 return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.769', 'msg'=>'Unable to load cityprovincestats', 'err'=>$rc['err']));
-            }
-            $festival['stats_cities'] = isset($rc['cityprovincestats']) ? $rc['cityprovincestats'] : array();
+            } 
+            $festival['stats_cities'] = isset($rc['cityprovincestats']) ? $rc['cityprovincestats'] : array(); */
         }
+
         //
         // Get the member stats
         //
@@ -5797,6 +5457,9 @@ function ciniki_musicfestivals_festivalGet($ciniki) {
                     if( $reg['finals_placement'] != '' ) {
                         $members[$mid][$reg['finals_placement']] += 1;
                     } elseif( $reg['placement'] != '' ) {
+                        if( !isset($members[$mid][$reg['placement']]) ) {
+                            $members[$mid][$reg['placement']] = 0;
+                        }
                         $members[$mid][$reg['placement']] += 1;
                     }
                 }
