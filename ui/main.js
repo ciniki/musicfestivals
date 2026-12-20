@@ -20559,12 +20559,19 @@ function ciniki_musicfestivals_main() {
             'visible':function() { return M.ciniki_musicfestivals_main.volunteers.sections._tabs.selected == 'volunteers' && M.ciniki_musicfestivals_main.volunteers.volunteer_id > 0 ? 'yes' :'no'; },
             'cellClasses':['label', ''],
             },
+        'volunteer_shifts_tabs':{'label':'', 'type':'paneltabs', 'selected':'upcoming',
+            'visible':function() { return M.ciniki_musicfestivals_main.volunteers.sections._tabs.selected == 'volunteers' && M.ciniki_musicfestivals_main.volunteers.volunteer_id > 0 ? 'yes' :'no'; },
+            'tabs':{
+                'all':{'label':'All', 'fn':'M.ciniki_musicfestivals_main.volunteers.switchShiftsTab("all");'},
+                'upcoming':{'label':'Upcoming', 'fn':'M.ciniki_musicfestivals_main.volunteers.switchShiftsTab("upcoming");'},
+                'history':{'label':'History', 'fn':'M.ciniki_musicfestivals_main.volunteers.switchShiftsTab("history");'},
+                }},
         'volunteer_shifts':{'label':'Shifts', 'type':'simplegrid', 'num_cols':5, 
             'visible':function() { return M.ciniki_musicfestivals_main.volunteers.sections._tabs.selected == 'volunteers' && M.ciniki_musicfestivals_main.volunteers.volunteer_id > 0 ? 'yes' :'no'; },
-            'headerValues':['Date', 'Time', 'Location', 'Role', 'Status'],
-            'cellClasses':['', 'multiline', '', '', ''],
+            'headerValues':['Date', 'Time', 'Location', 'Role', 'Status', 'Festival'],
+            'cellClasses':['', 'multiline', '', '', '', ''],
             'sortable':'yes',
-            'sortTypes':['date', 'number', 'text', 'text', 'text'],
+            'sortTypes':['date', 'number', 'text', 'text', 'text', 'text'],
             'noData':'No shifts assigned',
             'menu':{
                 'close':{
@@ -20755,6 +20762,10 @@ function ciniki_musicfestivals_main() {
         this.sections.status_tabs.selected = t;
         this.open();
     }
+    this.volunteers.switchShiftsTab = function(t) {
+        this.sections.volunteer_shifts_tabs.selected = t;
+        this.open();
+    }
     this.volunteers.fieldValue = function(s, i, d) { 
         if( s == 'filters' ) {
             return this.filters[i];
@@ -20831,6 +20842,7 @@ function ciniki_musicfestivals_main() {
                 case 2: return d.location_shortname;
                 case 3: return d.role;
                 case 4: return d.assignment_status_text;
+                case 5: return d.festival_name;
             }
         }
         if( s == 'schedule_sections' ) {
@@ -20926,6 +20938,9 @@ function ciniki_musicfestivals_main() {
         }
         if( s == 'schedule_vshifts' ) {
             return 'M.ciniki_musicfestivals_main.vshift.open(\'M.ciniki_musicfestivals_main.volunteers.open();\',\'' + d.id + '\',M.ciniki_musicfestivals_main.volunteers.festival_id);';
+        }
+        if( s == 'volunteer_shifts' && this.sections.volunteer_shifts_tabs.selected == 'history' ) {  
+            return '';
         }
         if( s == 'shifts' || s == 'volunteer_shifts' ) { 
             return 'M.ciniki_musicfestivals_main.vshift.open(\'M.ciniki_musicfestivals_main.volunteers.open();\',\'' + d.id + '\',M.ciniki_musicfestivals_main.volunteers.festival_id);';
@@ -21138,9 +21153,14 @@ function ciniki_musicfestivals_main() {
             this.size = 'xlarge narrowaside';
             this.sections.volunteer_search.aside = 'no';
             this.sections.volunteers.aside = 'no';
+            this.sections.volunteer_shifts.num_cols = 5;
             if( this.volunteer_id > 0  ) {
                 args['volunteers'] = 'basic';
                 args['volunteer_id'] = this.volunteer_id;
+                args['assignments'] = this.sections.volunteer_shifts_tabs.selected;
+                if( this.sections.volunteer_shifts_tabs.selected == 'history' ) {
+                    this.sections.volunteer_shifts.num_cols = 6;
+                }
                 this.size = 'xlarge narrowaside';
                 this.sections.volunteer_search.aside = 'yes';
                 this.sections.volunteers.aside = 'yes';

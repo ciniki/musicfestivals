@@ -20,6 +20,7 @@ function ciniki_musicfestivals_locationsLoad($ciniki, $tnid, $festival_id) {
     // Build the list of buildings/locations
     //
     $strsql = "SELECT buildings.id, "
+        . "buildings.festival_id, "
         . "buildings.name, "
         . "buildings.permalink, "
         . "IF(buildings.shortname <> '', buildings.shortname, buildings.name) AS shortname, "
@@ -33,18 +34,24 @@ function ciniki_musicfestivals_locationsLoad($ciniki, $tnid, $festival_id) {
         . "IF(locations.shortname <> '', locations.shortname, locations.name) AS location_shortname "
         . "FROM ciniki_musicfestival_buildings AS buildings "
         . "INNER JOIN ciniki_musicfestival_locations AS locations ON ("
-            . "buildings.id = locations.building_id "
-            . "AND locations.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival_id) . "' "
-            . "AND locations.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-            . ") "
-        . "WHERE buildings.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival_id) . "' "
-        . "AND buildings.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
-        . "ORDER BY buildings.sequence, buildings.name, locations.sequence, locations.name "
+            . "buildings.id = locations.building_id ";
+    if( $festival_id > 0 ) {
+        $strsql .= "AND locations.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival_id) . "' ";
+    }
+    $strsql .= "AND locations.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+            . ") ";
+    if( $festival_id > 0 ) {
+        $strsql .= "WHERE buildings.festival_id = '" . ciniki_core_dbQuote($ciniki, $festival_id) . "' "
+            . "AND buildings.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' ";
+    } else {
+        $strsql .= "WHERE buildings.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' ";
+    }
+    $strsql .= "ORDER BY buildings.sequence, buildings.name, locations.sequence, locations.name "
         . "";
     ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryArrayTree');
     $rc = ciniki_core_dbHashQueryArrayTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
         array('container'=>'buildings', 'fname'=>'id', 
-            'fields'=>array('id', 'name', 'permalink', 'shortname', 'address1', 'city', 'province', 'postal'),
+            'fields'=>array('id', 'festival_id', 'name', 'permalink', 'shortname', 'address1', 'city', 'province', 'postal'),
             ),
         array('container'=>'rooms', 'fname'=>'location_id', 
             'fields'=>array('id'=>'location_id', 'roomname', 'name'=>'location_name', 'shortname'=>'location_shortname'),
@@ -55,10 +62,15 @@ function ciniki_musicfestivals_locationsLoad($ciniki, $tnid, $festival_id) {
     }
     $buildings = isset($rc['buildings']) ? $rc['buildings'] : array();
 
+    $festival_prefix = '';
+
     $locations = [];
     foreach($buildings as $building) {
+        if( $festival_id == 0 ) {
+            $festival_prefix = $building['festival_id'] . ':';
+        }
         if( count($building['rooms']) > 1 ) {
-            $locations["ciniki.musicfestivals.building:{$building['id']}"] = [
+            $locations["{$festival_prefix}ciniki.musicfestivals.building:{$building['id']}"] = [
                 'id' => 'ciniki.musicfestivals.building:' . $building['id'],
                 'object' => 'ciniki.musicfestivals.building',
                 'object_id' => $building['id'],
@@ -73,7 +85,7 @@ function ciniki_musicfestivals_locationsLoad($ciniki, $tnid, $festival_id) {
                 'roomname' => '',
                 ];
             foreach($building['rooms'] as $room) {
-                $locations["ciniki.musicfestivals.location:{$room['id']}"] = [
+                $locations["{$festival_prefix}ciniki.musicfestivals.location:{$room['id']}"] = [
                     'id' => 'ciniki.musicfestivals.location:' . $room['id'],
                     'object' => 'ciniki.musicfestivals.location',
                     'object_id' => $room['id'],
@@ -90,7 +102,7 @@ function ciniki_musicfestivals_locationsLoad($ciniki, $tnid, $festival_id) {
                     ];
             }
         } else {
-            $locations["ciniki.musicfestivals.location:{$building['rooms'][0]['id']}"] = [
+            $locations["{$festival_prefix}ciniki.musicfestivals.location:{$building['rooms'][0]['id']}"] = [
                 'id' => 'ciniki.musicfestivals.location:' . $building['rooms'][0]['id'],
                 'object' => 'ciniki.musicfestivals.location',
                 'object_id' => $building['rooms'][0]['id'],

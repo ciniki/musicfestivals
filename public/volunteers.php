@@ -30,6 +30,7 @@ function ciniki_musicfestivals_volunteers($ciniki) {
         'sdivision_id'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Schedule Division'),
         'status'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Status'),
         'shifts'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Shifts'),
+        'assignments'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Assignments'),
         'shift_dates'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Shift Dates'),
         'shift_date'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Shift Date'),
         'locations'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Locations'),
@@ -464,14 +465,15 @@ function ciniki_musicfestivals_volunteers($ciniki) {
             $rc = ciniki_musicfestivals_volunteerLoad($ciniki, $args['tnid'], [ 
                 'festival_id' => $args['festival_id'],
                 'volunteer_id' => $args['volunteer_id'],
-                'assignments' => 'yes',
+                'assignments' => isset($args['assignments']) ? $args['assignments'] : 'yes',
                 'contact' => 'yes',
                 ]);
             if( $rc['stat'] != 'ok' ) {
                 return $rc;
             }
-            $rsp['volunteer_shifts'] = isset($rc['volunteer']['shifts']) ? array_values($rc['volunteer']['shifts']) : [];
-            $rsp['volunteer_details'] = $rc['volunteer']['details'];
+            $volunteer = $rc['volunteer'];
+            $rsp['volunteer_shifts'] = isset($volunteer['shifts']) ? array_values($volunteer['shifts']) : [];
+            $rsp['volunteer_details'] = $volunteer['details'];
         }
 
         if( isset($args['stats']) && $args['stats'] == 'yes' ) {

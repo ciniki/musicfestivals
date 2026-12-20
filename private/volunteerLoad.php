@@ -209,6 +209,101 @@ function ciniki_musicfestivals_volunteerLoad($ciniki, $tnid, $args) {
             $volunteer['shifts'][$sid]['timestamp'] = $dt->format('U');
         }
     }
+    elseif( isset($args['assignments']) && $args['assignments'] == 'history' ) {
+        //
+        // Load the locations
+        //
+        ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'locationsLoad');
+        $rc = ciniki_musicfestivals_locationsLoad($ciniki, $tnid, 0);
+        if( $rc['stat'] != 'ok' ) {
+            return $rc;
+        }
+        $locations = isset($rc['locations']) ? $rc['locations'] : array();
+
+        //
+        // Load the shifts and get the other volunteers
+        //
+        $strsql = "SELECT shifts.id, "
+            . "shifts.uuid, "
+            . "festivals.id AS festival_id, "
+            . "festivals.name AS festival_name, "
+            . "assignments.id AS assignment_id, "
+            . "assignments.status AS assignment_status, "
+            . "assignments.status AS assignment_status_text, "
+            . "shifts.shift_date, "
+            . "shifts.shift_date AS shift_date_ymd, "
+            . "TIME_FORMAT(shifts.start_time, '%l:%i %p') as start_time, "
+            . "TIME_FORMAT(shifts.end_time, '%l:%i %p') AS end_time, "
+            . "TIME_FORMAT(shifts.start_time, '%H%i') as sort_start_time, "
+            . "TIME_FORMAT(shifts.end_time, '%H%i') as sort_end_time, "
+            . "shifts.object, "
+            . "shifts.object_id, "
+            . "shifts.role, "
+            . "shifts.min_volunteers, "
+            . "shifts.max_volunteers, "
+            . "volunteers.id AS volunteer_id, "
+            . "IF(volunteers.shortname <> '', volunteers.shortname, customers.display_name) AS names "
+            . "FROM ciniki_musicfestival_volunteers AS volunteer "
+            . "INNER JOIN ciniki_musicfestival_volunteer_assignments AS assignments ON ("
+                . "volunteer.id = assignments.volunteer_id "
+                . "AND assignments.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . ") "
+            . "INNER JOIN ciniki_musicfestival_volunteer_shifts AS shifts ON ("
+                . "assignments.shift_id = shifts.id "
+                . "AND shifts.shift_date < '" . ciniki_core_dbQuote($ciniki, $now->format('Y-m-d')) . "' "
+                . "AND shifts.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . ") "
+            . "INNER JOIN ciniki_musicfestivals AS festivals ON ("
+                . "assignments.festival_id = festivals.id "
+                . "AND festivals.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . ") "
+            . "LEFT JOIN ciniki_musicfestival_volunteer_assignments AS assigned ON ("
+                . "shifts.id = assigned.shift_id "
+                . "AND assigned.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . ") "
+            . "LEFT JOIN ciniki_musicfestival_volunteers AS volunteers ON ("
+                . "assigned.volunteer_id = volunteers.id "
+                . "AND volunteers.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . ") "
+            . "LEFT JOIN ciniki_customers AS customers ON ("
+                . "volunteers.customer_id = customers.id "
+                . "AND customers.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . ") "
+            . "WHERE volunteer.festival_id <> '" . ciniki_core_dbQuote($ciniki, $volunteer['festival_id']) . "' "
+            . "AND volunteer.customer_id = '" . ciniki_core_dbQuote($ciniki, $volunteer['customer_id']) . "' "
+            . "AND volunteer.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+            . "ORDER BY shifts.shift_date DESC, shifts.start_time, festival_name, object, object_id, role "
+            . "";
+        ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryIDTree');
+        $rc = ciniki_core_dbHashQueryIDTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
+            array('container'=>'shifts', 'fname'=>'id', 
+                'fields'=>array('id', 'uuid', 'festival_id', 'festival_name', 'assignment_id', 'assignment_status', 'assignment_status_text',
+                    'shift_date', 'shift_date_ymd', 'start_time', 'end_time', 'sort_start_time', 'sort_end_time', 
+                    'object', 'object_id', 'role', 
+                    'min_volunteers', 'max_volunteers', 'names'),
+                'utctotz'=>array('shift_date'=>array('timezone'=>'UTC', 'format'=>$date_format)),
+                'dlists'=>array('names'=>'<br>'),
+                'maps'=>array('assignment_status_text' => $maps['volunteerassignment']['status']),
+                ),
+            array('container'=>'volunteers', 'fname'=>'volunteer_id', 
+                'fields'=>array('id'=>'volunteer_id', 'name'=>'names'),
+                ),
+            ));
+        if( $rc['stat'] != 'ok' ) {
+            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1271', 'msg'=>'Unable to load shifts', 'err'=>$rc['err']));
+        }
+        $volunteer['shifts'] = isset($rc['shifts']) ? $rc['shifts'] : array();
+        foreach($volunteer['shifts'] as $sid => $shift) {
+            if( isset($locations["{$shift['festival_id']}:{$shift['object']}:{$shift['object_id']}"]) ) {
+                $volunteer['shifts'][$sid]['location_shortname'] = $locations["{$shift['festival_id']}:{$shift['object']}:{$shift['object_id']}"]['shortname'];
+                $volunteer['shifts'][$sid]['location'] = $locations["{$shift['festival_id']}:{$shift['object']}:{$shift['object_id']}"]['name'];
+            }
+            $volunteer['shifts'][$sid]['shift_times'] = $shift['start_time'] . ' - ' . $shift['end_time'];
+            $volunteer['shifts'][$sid]['num_volunteers'] = isset($shift['volunteers']) ? count($shift['volunteers']) : 0;
+            $dt = new DateTime($shift['shift_date'] . ' ' . $shift['start_time'], new DateTimezone($intl_timezone));
+            $volunteer['shifts'][$sid]['timestamp'] = $dt->format('U');
+        }
+    }
 
     //
     // Check if contact info should be loaded
