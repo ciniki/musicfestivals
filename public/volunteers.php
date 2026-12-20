@@ -110,6 +110,21 @@ function ciniki_musicfestivals_volunteers($ciniki) {
     $rsp = array('stat'=>'ok', 'festival'=>$festival);
 
     //
+    // Check for other current festivals
+    //
+    $strsql = "SELECT COUNT(*) AS num_current "
+        . "FROM ciniki_musicfestivals "
+        . "WHERE status = 30 "
+        . "AND tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
+        . "";
+    ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbSingleCount');
+    $rc = ciniki_core_dbSingleCount($ciniki, $strsql, 'ciniki.musicfestivals', 'num');
+    if( $rc['stat'] != 'ok' ) {
+        return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.768', 'msg'=>'Unable to load get the number of festivals', 'err'=>$rc['err']));
+    }
+    $rsp['num_current_festivals'] = isset($rc['num']) ? $rc['num'] : '';
+
+    //
     // Load the locations
     //
     ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'locationsLoad');
@@ -141,7 +156,6 @@ function ciniki_musicfestivals_volunteers($ciniki) {
     }
 
     if( isset($args['stats']) && $args['stats'] == 'yes' ) {
-        
         $rsp['stats_overview'] = [
             'active_volunteers' => ['label' => 'Active Volunteers', 'value'=>0],
             'approved_volunteers' => ['label' => 'Approved Volunteers', 'value'=>0],
@@ -155,7 +169,6 @@ function ciniki_musicfestivals_volunteers($ciniki) {
     //
     $tags_strsql = '';
     if( isset($args['volunteers']) && ($args['volunteers'] == 'yes' || $args['volunteers'] == 'basic') ) {
-
         if( isset($args['role']) && $args['role'] != '' && $args['role'] != 'all' && $args['role'] != 'All' ) {
             $tags_strsql .= "INNER JOIN ciniki_musicfestival_volunteer_tags AS roles ON ("
                 . "volunteers.id = roles.volunteer_id "
@@ -471,9 +484,8 @@ function ciniki_musicfestivals_volunteers($ciniki) {
             if( $rc['stat'] != 'ok' ) {
                 return $rc;
             }
-            $volunteer = $rc['volunteer'];
-            $rsp['volunteer_shifts'] = isset($volunteer['shifts']) ? array_values($volunteer['shifts']) : [];
-            $rsp['volunteer_details'] = $volunteer['details'];
+            $rsp['volunteer_shifts'] = isset($rc['volunteer']['shifts']) ? array_values($rc['volunteer']['shifts']) : [];
+            $rsp['volunteer_details'] = $rc['volunteer']['details'];
         }
 
         if( isset($args['stats']) && $args['stats'] == 'yes' ) {

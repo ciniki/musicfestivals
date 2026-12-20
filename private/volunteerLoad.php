@@ -209,7 +209,7 @@ function ciniki_musicfestivals_volunteerLoad($ciniki, $tnid, $args) {
             $volunteer['shifts'][$sid]['timestamp'] = $dt->format('U');
         }
     }
-    elseif( isset($args['assignments']) && $args['assignments'] == 'history' ) {
+    elseif( isset($args['assignments']) && ($args['assignments'] == 'history' || $args['assignments'] == 'other') ) {
         //
         // Load the locations
         //
@@ -249,13 +249,20 @@ function ciniki_musicfestivals_volunteerLoad($ciniki, $tnid, $args) {
                 . "AND assignments.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
                 . ") "
             . "INNER JOIN ciniki_musicfestival_volunteer_shifts AS shifts ON ("
-                . "assignments.shift_id = shifts.id "
-                . "AND shifts.shift_date < '" . ciniki_core_dbQuote($ciniki, $now->format('Y-m-d')) . "' "
-                . "AND shifts.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . "assignments.shift_id = shifts.id ";
+        if( $args['assignments'] == 'history' ) {
+            $strsql .= "AND shifts.shift_date < '" . ciniki_core_dbQuote($ciniki, $now->format('Y-m-d')) . "' ";
+        }
+        $strsql .= "AND shifts.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
                 . ") "
             . "INNER JOIN ciniki_musicfestivals AS festivals ON ("
-                . "assignments.festival_id = festivals.id "
-                . "AND festivals.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
+                . "assignments.festival_id = festivals.id ";
+        if( $args['assignments'] == 'history' ) {
+            $strsql .= "AND festivals.status > 30 ";    // Past or Archived
+        } else {
+            $strsql .= "AND festivals.status <= 30 ";    // Active or Current
+        }
+        $strsql .= "AND festivals.tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
                 . ") "
             . "LEFT JOIN ciniki_musicfestival_volunteer_assignments AS assigned ON ("
                 . "shifts.id = assigned.shift_id "
