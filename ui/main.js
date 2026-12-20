@@ -20564,7 +20564,7 @@ function ciniki_musicfestivals_main() {
             'tabs':{
                 'all':{'label':'All', 'fn':'M.ciniki_musicfestivals_main.volunteers.switchShiftsTab("all");'},
                 'upcoming':{'label':'Upcoming', 'fn':'M.ciniki_musicfestivals_main.volunteers.switchShiftsTab("upcoming");'},
-                'history':{'label':'History', 'fn':'M.ciniki_musicfestivals_main.volunteers.switchShiftsTab("history");'},
+                'history':{'label':'Past Festivals', 'fn':'M.ciniki_musicfestivals_main.volunteers.switchShiftsTab("history");'},
                 }},
         'volunteer_shifts':{'label':'Shifts', 'type':'simplegrid', 'num_cols':5, 
             'visible':function() { return M.ciniki_musicfestivals_main.volunteers.sections._tabs.selected == 'volunteers' && M.ciniki_musicfestivals_main.volunteers.volunteer_id > 0 ? 'yes' :'no'; },

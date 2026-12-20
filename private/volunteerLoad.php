@@ -122,7 +122,7 @@ function ciniki_musicfestivals_volunteerLoad($ciniki, $tnid, $args) {
     //
     // Load the shifts
     //
-    if( isset($args['assignments']) && ($args['assignments'] == 'yes' || $args['assignments'] == 'upcoming') ) {
+    if( isset($args['assignments']) && ($args['assignments'] == 'yes' || $args['assignments'] == 'all' || $args['assignments'] == 'upcoming') ) {
         //
         // Load the locations
         //
