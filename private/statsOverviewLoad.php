@@ -259,8 +259,16 @@ function ciniki_musicfestivals_statsOverviewLoad(&$ciniki, $tnid, $festival) {
         } else {
             if( $reg['invoice_status'] == 50 ) {
                 $paid_live_fees += $reg['fee'];
+                if( $section_id > 0 ) {
+                    $sections[$section_id]['live_reg'] ++;
+                    $sections[$section_id]['live_fees'] += $reg['fee'];
+                }
             } elseif( $reg['invoice_status'] == 42 || $reg['invoice_status'] == 43 ) {
                 $pending_live_fees += $reg['fee'];
+                if( $section_id > 0 ) {
+                    $sections[$section_id]['live_reg'] ++;
+                    $sections[$section_id]['live_fees'] += $reg['fee'];
+                }
             } elseif( $reg['status'] == 6 && $reg['invoice_status'] == 0 ) {
                 $draft_live_fees += $reg['fee'];
             }
@@ -361,6 +369,7 @@ function ciniki_musicfestivals_statsOverviewLoad(&$ciniki, $tnid, $festival) {
             }
         }
     }
+        error_log(print_r($sections,true));
 
     return array('stat'=>'ok', 'statistics' => $stats, 'sections' => array_values($sections));
 }
