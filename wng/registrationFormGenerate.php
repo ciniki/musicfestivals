@@ -2053,7 +2053,7 @@ function ciniki_musicfestivals_wng_registrationFormGenerate(&$ciniki, $tnid, &$r
         . "var music=0;"
         . "var lS=0;" // Live search increment counter
         . "var lSD=null;" // Live search last data results
-        . "var cur_cid=" . $selected_class['id'] . ";" // Current class id
+        . "var cur_cid=" . (isset($selected_class['id']) ? $selected_class['id'] : 0) . ";" // Current class id
         . $js_prices
         . "function sectionSelected(){"
             . "var s=C.gE('f-section').value;"
