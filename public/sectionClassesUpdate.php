@@ -46,6 +46,7 @@ function ciniki_musicfestivals_sectionClassesUpdate($ciniki) {
         'source'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Source Setting'),
         'source_label'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Source Label'),
         'artwork_label'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Artwork Label'),
+        'document'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Document'),
         'document_label'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Document Label'),
         'word_line_count_label'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Word/Line Count Label'),
         'backtrack'=>array('required'=>'no', 'blank'=>'yes', 'name'=>'Backtrack Setting'),
@@ -369,6 +370,17 @@ function ciniki_musicfestivals_sectionClassesUpdate($ciniki) {
             $flags = ($flags&0xFFCFFFFF) | 0x100000;
         } elseif( isset($args['music']) && strtolower($args['music']) == 'none' && ($class['flags']&0x200000) == 0 ) {
             $flags = ($flags&0xFFCFFFFF) | 0x200000;
+        }
+
+        //
+        // Update document
+        //
+        if( isset($args['document']) && strtolower($args['document']) == 'none' && ($class['titleflags']&0xC0) > 0 ) {
+            $titleflags = ($titleflags&0xFFFFFF3F);
+        } elseif( isset($args['document']) && strtolower($args['document']) == 'required' && ($class['titleflags']&0x40) == 0 ) {
+            $titleflags = ($titleflags&0xFFFFFF3F) | 0x40;
+        } elseif( isset($args['document']) && strtolower($args['document']) == 'optional' && ($class['titleflags']&0x80) == 0 ) {
+            $titleflags = ($titleflags&0xFFFFFF3F) | 0x80;
         }
 
         //
