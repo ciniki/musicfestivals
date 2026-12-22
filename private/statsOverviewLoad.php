@@ -369,7 +369,6 @@ function ciniki_musicfestivals_statsOverviewLoad(&$ciniki, $tnid, $festival) {
             }
         }
     }
-        error_log(print_r($sections,true));
 
     return array('stat'=>'ok', 'statistics' => $stats, 'sections' => array_values($sections));
 }
