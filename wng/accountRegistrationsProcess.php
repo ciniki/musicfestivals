@@ -507,55 +507,6 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
         }
     }
 
-    //
-    // Check if comments or certificate requested
-    //
-    if( isset($request['uri_split'][5]) 
-        && $request['uri_split'][5] == 'comments'
-        ) {
-        ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'templates', 'commentsPDF');
-        $rc = ciniki_musicfestivals_templates_commentsPDF($ciniki, $tnid, array(
-            'festival_id' => $festival['id'],
-            'registration_uuid' => $request['uri_split'][4]
-            ));
-        if( $rc['stat'] != 'ok' ) {
-            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.463', 'msg'=>'Unable to load comments', 'err'=>$rc['err']));
-        }
-        if( isset($rc['pdf']) ) {
-            header("Expires: Mon, 26 Jul 1997 05:00:00 GMT");
-            header("Last-Modified: " . gmdate("D,d M YH:i:s") . " GMT");
-            header('Cache-Control: no-cache, must-revalidate');
-            header('Pragma: no-cache');
-            header('Content-Type: application/pdf');
-            header('Cache-Control: max-age=0');
-            $rc['pdf']->Output($rc['filename'], 'I');
-            return array('stat'=>'exit');
-        }
-    }
-    if( isset($request['uri_split'][5]) 
-        && $request['uri_split'][5] == 'certificate'
-        ) {
-        ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'registrationCertsPDF');
-        $rc = ciniki_musicfestivals_registrationCertsPDF($ciniki, $tnid, array(
-            'festival_id' => $festival['id'],
-            'registration_uuid' => $request['uri_split'][4],
-            'single' => 'yes', // Don't add one for each competitor in registration
-            ));
-        if( $rc['stat'] != 'ok' ) {
-            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.699', 'msg'=>'Unable to load certificate', 'err'=>$rc['err']));
-        }
-        if( isset($rc['pdf']) ) {
-            header("Expires: Mon, 26 Jul 1997 05:00:00 GMT");
-            header("Last-Modified: " . gmdate("D,d M YH:i:s") . " GMT");
-            header('Cache-Control: no-cache, must-revalidate');
-            header('Pragma: no-cache');
-            header('Content-Type: application/pdf');
-            header('Cache-Control: max-age=0');
-            $rc['pdf']->Output('Certificate.pdf', 'I');
-            return array('stat'=>'exit');
-        }
-    }
-
 //    if( isset($request['uri_split'][4]) 
 //        && $request['uri_split'][4] == 'view'
 //        ) {
@@ -745,6 +696,61 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
             $display = 'list';
         } else {
             $registration = $rc['registration'];
+            //
+            // Load the files
+            //
+            ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'registrationFilesLoad');
+            $rc = ciniki_musicfestivals_registrationFilesLoad($ciniki, $tnid, ['registration_id'=>$registration['registration_id'], 'ftype'=>30]);
+            if( $rc['stat'] != 'ok' ) {
+                return $rc;
+            }
+            $registration['result_files'] = $rc['files'];
+            foreach($registration['result_files'] as $fid => $file) {
+//                $registration['result_files'][$fid]['buttons'] = "<a class='button' target='_blank' href='{$base_url}/{$registration['uuid']}/f/{$file['uuid']}'>Download</a>";
+                $registration['result_files'][$fid]['buttons'] = "<form action='{$base_url}' method='POST'>"
+                    . "<input type='hidden' name='f-registration_id' value='{$registration['registration_id']}'>"
+                    . "<input type='hidden' name='f-file_id' value='{$file['uuid']}'>"
+                    . "<input type='hidden' name='action' value='view'>"
+                    . "<input type='submit' name='submit' value='Download'>"
+                    . "</form>"
+                    . "";
+                if( isset($_POST['action']) && $_POST['action'] == 'view'
+                    && isset($_POST['f-file_id']) && $file['uuid'] == $_POST['f-file_id'] 
+                    ) {
+                    ciniki_core_loadMethod($ciniki, 'ciniki', 'tenants', 'hooks', 'storageDir');
+                    $rc = ciniki_tenants_hooks_storageDir($ciniki, $tnid, array());
+                    if( $rc['stat'] != 'ok' ) {
+                        return $rc;
+                    }
+                    $tenant_storage_dir = $rc['storage_dir'];
+
+                    //
+                    // Check that file exists
+                    //
+                    $storage_filename = $tenant_storage_dir . '/ciniki.musicfestivals/registrationfiles/' . $file['uuid'][0] . '/' . $file['uuid'];
+                    if( file_exists($storage_filename) ) { 
+                        //
+                        // Download file
+                        //
+                        header("Expires: Mon, 26 Jul 1997 05:00:00 GMT"); 
+                        header("Last-Modified: " . gmdate("D,d M YH:i:s") . " GMT"); 
+                        header('Cache-Control: no-cache, must-revalidate');
+                        header('Pragma: no-cache');
+                        // Set mime header
+                        $finfo = finfo_open(FILEINFO_MIME);
+                        if( $finfo ) { 
+                            header('Content-Type: ' . finfo_file($finfo, $storage_filename)); 
+                        }
+                        // Specify Filename
+                        header('Content-Disposition: attachment;filename="' . $file['filename'] . '"');
+                        header('Content-Length: ' . filesize($storage_filename));
+                        header('Cache-Control: max-age=0');
+
+                        $fp = fopen($storage_filename, 'rb');
+                        fpassthru($fp);
+                    }
+                }
+            }
 //            $registration['teacher_share'] = ($registration['flags']&0x01) == 0x01 ? 'on' : 'off';
 //            $registration['accompanist_share'] = ($registration['flags']&0x02) == 0x02 ? 'on' : 'off';
             if( isset($_POST['action']) && $_POST['action'] == 'view' ) {
@@ -901,10 +907,17 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
             elseif( $display != 'transferout' ) {
                 $display = 'form';
             }
+            elseif( isset($_POST['action']) && $_POST['action'] == 'download' 
+                && isset($_POST['f-file_id']) && $_POST['f-file_uuid'] != ''
+                ) {
+
+            }
         }
     }
-    elseif( isset($_GET['r']) && $_GET['r'] != '' ) {
-        $registration_uuid = $_GET['r'];
+    elseif( (isset($_GET['r']) && $_GET['r'] != '')
+        || (isset($request['uri_split'][($request['cur_uri_pos']+3)]) && $request['uri_split'][($request['cur_uri_pos']+3)] != '') 
+        ) {
+        $registration_uuid = isset($_GET['r']) ? $_GET['r'] : $request['uri_split'][($request['cur_uri_pos']+3)];
         $strsql = "SELECT id AS registration_id, "
             . "uuid, "
             . "teacher_customer_id, "
@@ -1057,7 +1070,12 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
             . "sr_conflicts "
             . "FROM ciniki_musicfestival_registrations "
             . "WHERE uuid = '" . ciniki_core_dbQuote($ciniki, $registration_uuid) . "' "
-            . "AND billing_customer_id = '" . ciniki_core_dbQuote($ciniki, $request['session']['customer']['id']) . "' "
+            . "AND ("
+                . "billing_customer_id = '" . ciniki_core_dbQuote($ciniki, $request['session']['customer']['id']) . "' "
+                . "OR teacher_customer_id = '" . ciniki_core_dbQuote($ciniki, $request['session']['customer']['id']) . "' "
+                . "OR teacher2_customer_id = '" . ciniki_core_dbQuote($ciniki, $request['session']['customer']['id']) . "' "
+                . "OR parent_customer_id = '" . ciniki_core_dbQuote($ciniki, $request['session']['customer']['id']) . "' "
+                . ") "
             . "AND festival_id = '" . ciniki_core_dbQuote($ciniki, $festival['id']) . "' "
             . "AND tnid = '" . ciniki_core_dbQuote($ciniki, $tnid) . "' "
             . "";
@@ -1084,6 +1102,55 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
                 }
                 $request['session']['account-musicfestivals-registration-return-url'] = $return_url;
             }
+
+            if( isset($request['uri_split'][5]) 
+                && $request['uri_split'][5] == 'comments'
+                ) {
+                //
+                // Check permissions to 
+                ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'templates', 'commentsPDF');
+                $rc = ciniki_musicfestivals_templates_commentsPDF($ciniki, $tnid, array(
+                    'festival_id' => $festival['id'],
+                    'registration_uuid' => $request['uri_split'][4]
+                    ));
+                if( $rc['stat'] != 'ok' ) {
+                    return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.463', 'msg'=>'Unable to load comments', 'err'=>$rc['err']));
+                }
+                if( isset($rc['pdf']) ) {
+                    header("Expires: Mon, 26 Jul 1997 05:00:00 GMT");
+                    header("Last-Modified: " . gmdate("D,d M YH:i:s") . " GMT");
+                    header('Cache-Control: no-cache, must-revalidate');
+                    header('Pragma: no-cache');
+                    header('Content-Type: application/pdf');
+                    header('Cache-Control: max-age=0');
+                    $rc['pdf']->Output($rc['filename'], 'I');
+                    return array('stat'=>'exit');
+                }
+            }
+            if( isset($request['uri_split'][5]) 
+                && $request['uri_split'][5] == 'certificate'
+                ) {
+                ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'registrationCertsPDF');
+                $rc = ciniki_musicfestivals_registrationCertsPDF($ciniki, $tnid, array(
+                    'festival_id' => $festival['id'],
+                    'registration_uuid' => $request['uri_split'][4],
+                    'single' => 'yes', // Don't add one for each competitor in registration
+                    ));
+                if( $rc['stat'] != 'ok' ) {
+                    return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.699', 'msg'=>'Unable to load certificate', 'err'=>$rc['err']));
+                }
+                if( isset($rc['pdf']) ) {
+                    header("Expires: Mon, 26 Jul 1997 05:00:00 GMT");
+                    header("Last-Modified: " . gmdate("D,d M YH:i:s") . " GMT");
+                    header('Cache-Control: no-cache, must-revalidate');
+                    header('Pragma: no-cache');
+                    header('Content-Type: application/pdf');
+                    header('Cache-Control: max-age=0');
+                    $rc['pdf']->Output('Certificate.pdf', 'I');
+                    return array('stat'=>'exit');
+                }
+            }
+
         }
     }
 
@@ -1764,13 +1831,15 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
             if( $rc['stat'] != 'ok' ) {
                 return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.461', 'msg'=>'Unable to load schedule', 'err'=>$rc['err']));
             }
+            $schedule = isset($rc['schedule']) ? $rc['schedule'] : array();
+
             //
             // Check if released comments
             //
             $download_buttons = '';
             if( $registration['comments'] != '' 
-                && ((isset($rc['schedule']['flags']) && ($rc['schedule']['flags']&0x02) == 0x02)
-                    || (isset($rc['schedule']['division_flags']) && ($rc['schedule']['division_flags']&0x02) == 0x02)
+                && ((isset($schedule['flags']) && ($schedule['flags']&0x02) == 0x02)
+                    || (isset($schedule['division_flags']) && ($schedule['division_flags']&0x02) == 0x02)
                     )
                 ) {
 //                $download_buttons .= "<input class='button' type='submit' name='f-comments' value='Download Adjudicators Comments'>";
@@ -1778,13 +1847,32 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
 
             }
             if( $registration['comments'] != '' 
-                && ((isset($rc['schedule']['flags']) && ($rc['schedule']['flags']&0x04) == 0x04)
-                    || (isset($rc['schedule']['division_flags']) && ($rc['schedule']['division_flags']&0x04) == 0x04)
-                    )
+                && (isset($schedule['flags']) && ($schedule['flags']&0x04) == 0x04)
+                || (isset($schedule['division_flags']) && ($schedule['division_flags']&0x04) == 0x04)
                 ) {
                 $download_buttons .= ($download_buttons != '' ? ' &nbsp; ' : '')
                     . "<a class='button' target='_blank' href='{$base_url}/{$registration['uuid']}/certificate'>Download Certificate</a>";
 //                    . "<input class='button' type='submit' name='f-certificate' value='Download Certificate'>";
+            }
+            //
+            // Check of results files released
+            //
+            if( ciniki_core_checkModuleFlags($ciniki, 'ciniki.musicfestivals', 0x0800)  // Registration files enabled
+                && ((isset($schedule['flags']) && ($schedule['flags']&0x08) == 0x08)
+                    || (isset($schedule['division_flags']) && ($schedule['division_flags']&0x08) == 0x08)
+                    )
+                ) {
+                if( count($registration['result_files']) > 0 ) {
+                    $result_files = [
+                        'type' => 'table',
+                        'class' => 'fold-at-40 limit-width limit-width-80',
+                        'columns' => [
+                            ['label' => 'Files', 'field' => 'filename'],
+                            ['label' => '', 'class' => 'alignright', 'field' => 'buttons'],
+                            ],
+                        'rows' => $registration['result_files'],
+                        ];
+                }
             }
         }
         $intro = '';
@@ -1916,6 +2004,9 @@ function ciniki_musicfestivals_wng_accountRegistrationsProcess(&$ciniki, $tnid, 
             'fields' => $fields,
             'js' => $js,
             ];
+        if( isset($result_files) ) {
+            $blocks[] = $result_files;
+        }
         if( $editable == 'no' ) {
             $buttons = [];
             $buttons[] = ['url' => '/account/musicfestival/' . $festival['permalink'] . '/registrations', 'text' => 'Back'];

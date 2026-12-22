@@ -545,6 +545,23 @@ function ciniki_musicfestivals_objects($ciniki) {
             ),
         'history_table'=>'ciniki_musicfestivals_history',
         );
+    $objects['registrationfile'] = array(
+        'name'=>'File',
+        'o_name'=>'file',
+        'o_container'=>'files',
+        'sync'=>'yes',
+        'table'=>'ciniki_musicfestival_registration_files',
+        'fields'=>array(
+            'festival_id'=>array('name'=>'Festival', 'ref'=>'ciniki.musicfestivals.festival'),
+            'registration_id'=>array('name'=>'Registration', 'ref'=>'ciniki.musicfestivals.registration'),
+            'sequence'=>array('name'=>'Order', 'default'=>'1'),
+            'ftype'=>array('name'=>'File Type', 'default'=>30),
+            'filename'=>array('name'=>'Original Filename'),
+            'extension'=>array('name'=>'Extension'),
+            'bytes'=>array('name'=>'Size of File'),
+            ),
+        'history_table'=>'ciniki_musicfestivals_history',
+        );
     $objects['schedulesection'] = array(
         'name'=>'Schedule Section',
         'o_name'=>'schedulesection',

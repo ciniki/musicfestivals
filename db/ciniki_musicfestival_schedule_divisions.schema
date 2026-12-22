@@ -26,7 +26,7 @@
 #                           0x01 - 
 #                           0x02 - Release comments to competitors.
 #                           0x04 - Release certificates to competitors.
-#                           0x08 - 
+#                           0x08 - Release results files for download.
 #                           0x10 - 
 #                           0x20 - Publish results on website.
 #                           0x40 - 

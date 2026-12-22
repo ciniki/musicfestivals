@@ -133,6 +133,24 @@ function ciniki_musicfestivals_registrationDelete(&$ciniki) {
     }
 
     //
+    // Check if any files attached to registration
+    //
+    $strsql = "SELECT 'items', COUNT(*) "
+        . "FROM ciniki_musicfestival_registration_files "
+        . "WHERE tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
+        . "AND registration_id = '" . ciniki_core_dbQuote($ciniki, $args['registration_id']) . "' "
+        . "";
+    ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbCount');
+    $rc = ciniki_core_dbCount($ciniki, $strsql, 'ciniki.musicfestivals', 'num');
+    if( $rc['stat'] != 'ok' ) { 
+        return $rc;
+    }
+    if( isset($rc['num']['items']) && $rc['num']['items'] > 0 ) {
+        $count = $rc['num']['items'];
+        return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.1692', 'msg'=>'There ' . ($count==1?'is':'are') . ' still ' . $count . ' file' . ($count==1?'':'s') . ' for this registration.'));
+    }
+
+    //
     // Start transaction
     //
     ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbTransactionStart');
@@ -254,6 +272,8 @@ function ciniki_musicfestivals_registrationDelete(&$ciniki) {
             return $rc;
         }
     }
+
+    // FIXME: Remove files check above and auto remove files here
 
     //
     // Remove the files

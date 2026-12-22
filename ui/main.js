@@ -11035,6 +11035,33 @@ function ciniki_musicfestivals_main() {
                 'flags5':{'label':'Best in Class', 'type':'flagtoggle', 'bit':0x10, 'default':'off', 'field':'flags'},
                 'flags6':{'label':'Provincials', 'type':'flagtoggle', 'bit':0x20, 'default':'off', 'field':'flags', 'on':'Ineligible', 'off':'Eligible'},
             }},
+        'result_files':{'label':'Results Documents', 'type':'simplegrid', 'num_cols':2, 'panelcolumn':1,
+            'visible':function() { return M.modFlagOn('ciniki.musicfestivals', 0x0800) && M.ciniki_musicfestivals_main.registration.sections._tabs.selected == 'results' ? 'yes' : 'hidden'; },
+            'cellClasses':['', 'alignright fabuttons'],
+            'noData':'No files',
+            'seqDrop':function(e,from,to){
+                if( from == 0 && to == 0 ) {
+                    return true;
+                }
+                M.api.getJSONCb('ciniki.musicfestivals.registrationFileUpdate', {'tnid':M.curTenantID, 
+                    'file_id':M.ciniki_musicfestivals_main.registration.data.result_files[from].id,
+                    'sequence':M.ciniki_musicfestivals_main.registration.data.result_files[to].sequence,
+                    }, function(rsp) {
+                        if( rsp.stat != 'ok' ) {
+                            M.api.err(rsp);
+                            return false;
+                        }
+                        M.ciniki_musicfestivals_main.registration.data.result_files = rsp.files;
+                        M.ciniki_musicfestivals_main.registration.refreshSection('result_files');
+                    });
+                },
+            'menu':{
+                'add':{
+                    'label':'Add File',
+                    'fn':'M.ciniki_musicfestivals_main.registration.fileAdd();',
+                    },
+                },
+            },
         'accolades':{'label':'Accolades', 'type':'simplegrid', 'num_cols':3, 'panelcolumn':1,
             'visible':function() { return M.ciniki_musicfestivals_main.registration.sections._tabs.selected == 'accolades' ? 'yes' : 'hidden'; },
 //            'headerValues':['Accolade', 'Amount'],
@@ -11229,7 +11256,7 @@ function ciniki_musicfestivals_main() {
     this.registration.switchTab = function(t) {
         this.sections._tabs.selected = t;
         this.refreshSection('_tabs');
-        this.showHideSections(['other_regs', 'local_titles', '_results', 'provincials', 'messages', '_comments', 'invoice_details', '_fee', '_notes', '_internal_notes', '_runsheet_notes', 'accolades', 'crs', 'scheduling']);
+        this.showHideSections(['other_regs', 'local_titles', '_results', 'result_files', 'provincials', 'messages', '_comments', 'invoice_details', '_fee', '_notes', '_internal_notes', '_runsheet_notes', 'accolades', 'crs', 'scheduling']);
         for(var i = 1; i <= 8; i++) {
             this.showHideFormField('_title'+i, 'opus'+i);
             this.showHideFormField('_title'+i, 'movements'+i);
@@ -11379,6 +11406,13 @@ function ciniki_musicfestivals_main() {
                 case 0: return M.multiline(d.date, d.time);
                 case 1: return M.multiline(d.subject, d.customer_email);
                 case 2: return d.status_text;
+            }
+        }
+        if( s == 'result_files' ) {
+            switch(j) {
+                case 0: return d.filename + M.subdue(' ', M.humanBytes(d.bytes), '');
+                case 1: return M.faBtn('&#xf019;', 'Download', 'M.ciniki_musicfestivals_main.registration.fileDownload(\'' + d.id + '\');')
+                            + M.faBtn('&#xf014;', 'Delete', 'M.ciniki_musicfestivals_main.registration.fileDelete(\'' + d.id + '\');');
             }
         }
         if( s == 'accolades' ) {
@@ -11679,6 +11713,52 @@ function ciniki_musicfestivals_main() {
         this.popupMenuClose('_class');
         this.popupMenuClose('provincials');
         M.ciniki_musicfestivals_main.message.addnew('M.ciniki_musicfestivals_main.registration.open();',this.festival_id,'ciniki.musicfestivals.registration',this.registration_id);
+    }
+    this.registration.fileAdd = function() {
+        this.popupMenuClose('result_files');
+        if( this.upload != null ) {
+            this.upload.remove();
+            this.upload = null;
+        }
+        if( this.upload == null ) {
+            this.upload = M.aE('input', this.panelUID + '_file_upload', 'image_uploader');
+            this.upload.setAttribute('name', 'filename');
+            this.upload.setAttribute('type', 'file');
+            this.upload.setAttribute('onchange', this.panelRef + '.uploadFile();');
+        }
+        this.upload.value = '';
+        this.upload.click();
+    }
+    this.registration.uploadFile = function() {
+        var f = this.upload;
+        M.api.postJSONFile('ciniki.musicfestivals.registrationFileAdd', {'tnid':M.curTenantID, 'festival_id':this.festival_id, 'registration_id':this.registration_id, 'ftype':30}, f.files[0],
+            function(rsp) {
+                if( rsp.stat != 'ok' ) {
+                    M.api.err(rsp);
+                    return false;
+                }
+                var p = M.ciniki_musicfestivals_main.registration;
+                p.data.result_files = rsp.files;
+                p.refreshSection('result_files');
+                p.upload.remove();
+                p.upload = null;
+            });
+    }
+    this.registration.fileDelete = function(id) {
+        M.confirm("Are you sure you want to remove this file?",null,function() {
+            M.api.getJSONCb('ciniki.musicfestivals.registrationFileDelete', {'tnid':M.curTenantID, 'file_id':id}, function(rsp) {
+                    if( rsp.stat != 'ok' ) {
+                        M.api.err(rsp);
+                        return false;
+                    }
+                    var p = M.ciniki_musicfestivals_main.registration;
+                    p.data.result_files = rsp.files;
+                    p.refreshSection('result_files');
+                });
+            });
+    }
+    this.registration.fileDownload = function(id) {
+        M.api.openFile('ciniki.musicfestivals.registrationFileDownload', {'tnid':M.curTenantID, 'registration_id':this.registration_id, 'file_id':id});
     }
     this.registration.reopen = function() {
         this.show();
@@ -12492,6 +12572,9 @@ function ciniki_musicfestivals_main() {
         '_results':{'label':'Results', 'aside':'yes', 'fields':{
             'flags2':{'label':'Release Comments to Competitors', 'type':'flagtoggle', 'bit':0x02, 'field':'flags'},
             'flags3':{'label':'Release Certificates to Competitors', 'type':'flagtoggle', 'bit':0x04, 'field':'flags'},
+            'flags4':{'label':'Release Documents to Competitors', 'type':'flagtoggle', 'bit':0x08, 'field':'flags',
+                'visible':function() { return M.modFlagSet('ciniki.musicfestivals', 0x0800); },   // Results Files enabled
+                },
             'flags6':{'label':'Publish Results on Website', 'type':'flagtoggle', 'bit':0x20, 'field':'flags'},
             }},
         '_photos':{'label':'Photos', 'aside':'yes', 'fields':{
@@ -12759,6 +12842,9 @@ function ciniki_musicfestivals_main() {
             'fields':{
                 'flags2':{'label':'Release Comments to Competitors', 'type':'flagtoggle', 'bit':0x02, 'field':'flags'},
                 'flags3':{'label':'Release Certificates to Competitors', 'type':'flagtoggle', 'bit':0x04, 'field':'flags'},
+                'flags4':{'label':'Release Documents to Competitors', 'type':'flagtoggle', 'bit':0x08, 'field':'flags',
+                    'visible':function() { return M.modFlagSet('ciniki.musicfestivals', 0x0800); },   // Results Files enabled
+                    },
                 'flags6':{'label':'Publish Results on Website', 'type':'flagtoggle', 'bit':0x20, 'field':'flags'},
             }},
         '_results_notes':{'label':'Results/Adjudicator Notes', 

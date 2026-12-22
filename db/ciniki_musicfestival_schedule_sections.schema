@@ -22,7 +22,7 @@
 #                           0x01 - Release schedule to competitors.
 #                           0x02 - Release comments for download.
 #                           0x04 - Release certificates for download.
-#                           0x08 - 
+#                           0x08 - Release results files for download.
 #                           0x10 - Publish schedule on website.
 #                           0x20 - Publish Results on website
 #                           0x40 - Daily Photos, show in photos picker in main menu

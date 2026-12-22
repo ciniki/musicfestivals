@@ -1100,6 +1100,39 @@ function ciniki_musicfestivals_registrationGet($ciniki) {
             $registration['cr_invoice_items'] = $rc['cr']['invoice_items'];
             $registration['cr_emails'] = $rc['cr']['emails'];
         }
+
+        //
+        // Load any result files attached
+        //
+        if( ciniki_core_checkModuleFlags($ciniki, 'ciniki.musicfestivals', 0x0800) ) {
+            ciniki_core_loadMethod($ciniki, 'ciniki', 'musicfestivals', 'private', 'registrationFilesLoad');
+            $rc = ciniki_musicfestivals_registrationFilesLoad($ciniki, $args['tnid'], ['registration_id'=>$args['registration_id'], 'ftype'=>30]);
+            if( $rc['stat'] != 'ok' ) {
+                return $rc;
+            }
+            $registration['result_files'] = $rc['files'];
+/*            $strsql = "SELECT files.id, "
+                . "files.filename, "
+                . "files.sequence, "
+                . "files.bytes "
+                . "FROM ciniki_musicfestival_registration_files AS files "
+                . "WHERE files.registration_id = '" . ciniki_core_dbQuote($ciniki, $args['registration_id']) . "' "
+                . "AND files.ftype = '" . (isset($args['ftype']) ? $args['ftype'] : 0) . "' "
+                . "AND files.tnid = '" . ciniki_core_dbQuote($ciniki, $args['tnid']) . "' "
+                . "ORDER BY files.sequence, files.filename "
+                . "";
+            ciniki_core_loadMethod($ciniki, 'ciniki', 'core', 'private', 'dbHashQueryArrayTree');
+            $rc = ciniki_core_dbHashQueryArrayTree($ciniki, $strsql, 'ciniki.musicfestivals', array(
+                array('container'=>'files', 'fname'=>'id', 'fields'=>array('id', 'filename', 'sequence', 'bytes')),
+                ));
+            if( $rc['stat'] != 'ok' ) {
+                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.musicfestivals.771', 'msg'=>'Unable to load files', 'err'=>$rc['err']));
+            }
+            $files = isset($rc['files']) ? $rc['files'] : array();
+
+            return array('stat'=>'ok', 'files'=>$files); */
+        }
+
     }
     $rsp = array('stat'=>'ok', 'registration'=>$registration);
 
